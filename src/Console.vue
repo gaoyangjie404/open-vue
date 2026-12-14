@@ -6,6 +6,8 @@ import { groups as defaults, pages, shortcuts as quick, endpoints, type Access, 
 import Directory from './Directory.vue'
 import Users from './Users.vue'
 import Audit from './Audit.vue'
+import Tenants from './Tenants.vue'
+import Monitor from './Monitor.vue'
 
 const props = defineProps<{
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
@@ -169,6 +171,8 @@ onUnmounted(() => window.removeEventListener('focus', onFocus))
           <p>当前租户 · {{ tenant }}</p><div class="shortcuts"><a v-for="p in navigation.filter(p => p !== home)" :key="p.id" :href="'#/' + p.id"><span class="tile"><component :is="p.icon" /></span>{{ p.title }}</a></div>
         </section>
         <Users v-else-if="active.id === 'users'" :key="userQuery" :query="userQuery" :can-edit="access.admin" :request="request" @changed="$emit('refresh')" />
+        <Tenants v-else-if="active.id === 'tenants'" :request="request" />
+        <Monitor v-else-if="active.id === 'services' || active.id === 'cache'" :key="active.id" :kind="active.id" :request="request" />
         <Audit v-else-if="active.id === 'logins' || active.id === 'operations'"
           :key="active.id" :category="active.id" :can-export="!!active.write" :request="request" />
         <Organization v-else-if="['roles','menus','departments','jobs'].includes(active.id)" :key="active.id"

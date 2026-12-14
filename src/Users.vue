@@ -23,6 +23,8 @@ const base = 'system/users'
 const scope = ref<Scope>()
 const filters = reactive({ tenantId: '', keyword: '', role: '', department:'', job:'', enabled: '' })
 const initialQuery = new URLSearchParams(props.query)
+const requestedTenant = initialQuery.get('tenantId')
+if (requestedTenant && /^[a-z][a-z0-9_-]{1,39}$/.test(requestedTenant)) filters.tenantId = requestedTenant
 for (const key of ['role','department','job'] as const) {
   const value = initialQuery.get(key)
   if (value && /^[A-Z][A-Z0-9_-]{0,23}$/.test(value)) filters[key] = value

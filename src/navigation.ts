@@ -32,7 +32,7 @@ export const groups: { title: string; icon: Component; pages: Page[] }[] = [
   ] },
   { title: '租户管理', icon: House, pages: [
     { id: 'tenant', title: '当前租户', icon: OfficeBuilding },
-    { id: 'tenants', title: '租户列表', icon: List, planned: '由平台管理员维护租户、状态和有效期' },
+    { id: 'tenants', title: '租户列表', icon: List },
     { id: 'plans', title: '租户套餐', icon: Postcard, planned: '为套餐分配菜单权限和资源额度' },
   ] },
   { title: '资源管理', icon: Folder, pages: [
@@ -44,8 +44,8 @@ export const groups: { title: string; icon: Component; pages: Page[] }[] = [
     { id: 'session', title: '当前会话', icon: UserFilled },
     { id: 'online', title: '在线用户', icon: Connection, planned: '查询活跃会话并管理下线操作' },
     { id: 'tasks', title: '定时任务', icon: Timer, planned: '配置任务调度并查看执行结果' },
-    { id: 'services', title: '服务监控', icon: Cpu, planned: '查看服务健康状况和 JVM 指标' },
-    { id: 'cache', title: '缓存监控', icon: DataAnalysis, planned: '查看 Redis 内存使用和命中率' },
+    { id: 'services', title: '服务监控', icon: Cpu },
+    { id: 'cache', title: '缓存监控', icon: DataAnalysis },
   ] },
   { title: '日志审计', icon: Tickets, pages: [
     { id: 'logins', title: '登录日志', icon: Calendar },
@@ -72,6 +72,9 @@ export const endpoints = [
   ['PUT', '/api/system/organization/{kind}/{code}', '配置及版本号', '更新配置项'],
   ['DELETE', '/api/system/organization/{kind}/{code}', '版本号', '删除未使用的配置项'],
   ['GET', '/api/system/users/options', '可管理租户代码', '已启用的角色、部门、岗位'],
+  ['GET', '/api/system/tenants/page', '租户列表查看权限，服务端限定管理范围', '租户名称、成员数及启用人数分页'],
+  ['GET', '/api/system/monitor/services', '服务监控菜单查看权限', '当前 JVM 与 MySQL、Redis 健康探测'],
+  ['GET', '/api/system/monitor/cache', '缓存监控菜单查看权限', 'Redis 全局用量、键数、命中率及吞吐汇总'],
   ['GET', '/api/system/audit/{category}', '管理员 · logins 或 operations', '当前租户日志分页与统计'],
   ['GET', '/api/system/audit/{category}/export', '管理员 · 沿用查询条件', 'CSV 文件，最多 5000 条'],
   ['POST', '/api/auth/login', '租户代码、用户名和密码', '令牌及当前账号信息'],
