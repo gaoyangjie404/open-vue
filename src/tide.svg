@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".55">
+      <stop stop-color="#91e4df"/>
+      <stop offset=".4" stop-color="#e2f7f6"/>
+      <stop offset=".72" stop-color="#badffb"/>
+      <stop offset="1" stop-color="#bbbaf6"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#fff9ec"/>
+      <stop offset="1" stop-color="#fff4df" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="current" x1=".16" y1=".18" x2=".85" y2=".64">
+      <stop stop-color="#42bfbd"/>
+      <stop offset=".24" stop-color="#86e2dc"/>
+      <stop offset=".47" stop-color="#d5fbf6"/>
+      <stop offset=".61" stop-color="#71cde7"/>
+      <stop offset=".84" stop-color="#8aa3ed"/>
+      <stop offset="1" stop-color="#cee1ff"/>
+    </linearGradient>
+    <linearGradient id="crest" x1=".05" y1=".84" x2=".9" y2=".3">
+      <stop stop-color="#189dba"/>
+      <stop offset=".17" stop-color="#56dfd6"/>
+      <stop offset=".37" stop-color="#edfefa"/>
+      <stop offset=".58" stop-color="#7bdeed"/>
+      <stop offset=".78" stop-color="#769beb"/>
+      <stop offset="1" stop-color="#f9ecff"/>
+    </linearGradient>
+    <linearGradient id="foam" x1=".3" y1="0" x2=".66" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".4" stop-color="#83e5f6" stop-opacity=".05"/>
+      <stop offset="1" stop-color="white" stop-opacity=".8"/>
+    </linearGradient>
+    <linearGradient id="deep" x1="0" y1="1" x2="1" y2=".65">
+      <stop stop-color="#9de9e1"/>
+      <stop offset=".35" stop-color="#47c3ce"/>
+      <stop offset=".6" stop-color="#7dd3ec"/>
+      <stop offset="1" stop-color="#9798ef"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <path id="swell" d="M-60 342C455 239 212 900 784 728S1260 88 1660 154V1100H-60Z"/>
+    <path id="wave" d="M-50 878C312 348 666 1080 1126 599S1608 277 1680 318V1100H-50Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1600V1000H0Z"/>
+  <ellipse fill="url(#sun)" cx="550" cy="145" rx="590" ry="470"/>
+  <path fill="url(#foam)" d="M-20 92C473 414 857-45 1060-20H-20Z"/>
+  <path fill="url(#foam)" d="M830 635C1350 540 1087 175 1520-50H1690V935Z"/>
+  <use href="#swell" fill="#2f8ab8" opacity=".38" filter="url(#soft)"/>
+  <use href="#swell" fill="url(#current)" stroke="white" stroke-opacity=".7" stroke-width="3"/>
+  <use href="#swell" y="10" fill="url(#foam)" opacity=".55"/>
+  <path d="M-40 353C268 266 251 718 657 750C331 782 346 289-40 353Z" fill="url(#foam)"/>
+  <use href="#wave" fill="#245fac" opacity=".38" filter="url(#soft)"/>
+  <use href="#wave" fill="url(#crest)" stroke="white" stroke-opacity=".8" stroke-width="3"/>
+  <use href="#wave" y="8" fill="url(#foam)" opacity=".65"/>
+  <path fill="url(#deep)" d="M-30 1030C269 535 739 1043 1187 686S1440 502 1640 411V1040Z"/>
+  <path fill="url(#foam)" d="M150 1020C712 668 1160 1055 1640 417V1030Z"/>
+  <path fill="url(#foam)" d="M571 1000C858 786 1174 1104 1650 540V1040Z"/>
+  <path fill="none" stroke="white" stroke-width="2" opacity=".65" d="M-5 995C305 503 788 1115 1268 547S1650 475 1650 475"/>
+</svg>
