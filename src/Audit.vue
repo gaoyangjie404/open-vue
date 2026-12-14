@@ -11,6 +11,7 @@ type Entry = {
 }
 type Result = { items: Entry[]; total: number; failures: number; snapshot: string }
 const props = defineProps<{
+  canExport: boolean
   category: 'logins' | 'operations'
   request: (path: string, payload?: object, download?: boolean) => Promise<unknown>
 }>()
@@ -123,7 +124,7 @@ search()
       </div>
       <div class="buttons">
         <button :disabled="busy" @click="load(1,true)"><Refresh />刷新</button>
-        <button :disabled="busy || !current?.total || current.total > 5000" @click="download"><Download />导出结果</button>
+        <button v-if="canExport" :disabled="busy || !current?.total || current.total > 5000" @click="download"><Download />导出结果</button>
       </div>
     </div>
     <div v-if="busy" class="notice" role="status">正在处理日志…</div>

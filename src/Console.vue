@@ -1,24 +1,47 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowDown, ArrowRight, SwitchButton, Refresh, Fold, Expand, Search, User, Lock, UserFilled } from '@element-plus/icons-vue'
-import { groups, home, pages, shortcuts, endpoints } from './navigation'
+import Organization from './Organization.vue'
+import { groups as defaults, pages, shortcuts as quick, endpoints, type Access, type Page } from './navigation'
 import Directory from './Directory.vue'
+import Users from './Users.vue'
 import Audit from './Audit.vue'
 
 const props = defineProps<{
-  request: (path: string, payload?: object, download?: boolean) => Promise<unknown>
+  request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
+  access: Access
   username: string; tenant: string; busy: boolean; updated: string; error: string
   users: { id: string; username: string; role: string }[]
 }>()
-defineEmits(['refresh', 'logout'])
+const emit = defineEmits(['refresh', 'logout'])
 const hash = ref(location.hash)
-const active = computed(() => pages.find(p => '#/' + p.id === hash.value) ?? home)
-const section = computed(() => groups.find(g => g.pages.includes(active.value)))
+const navigation = computed(() => props.access.menus.map(menu => {
+  const original = pages.find(p => p.id === menu.code)
+  return { ...original, id: menu.code, title: menu.name, icon: original?.icon || User,
+    write: menu.write, remark: menu.remark, groupName: menu.groupName }
+}))
+const groups = computed(() => {
+  const map = new Map<string, typeof defaults[number]>()
+  for (const p of navigation.value) {
+    if (p.id === 'dashboard') continue
+    const title = p.groupName
+    if (!map.has(title)) map.set(title, {title, icon: defaults.find(g => g.title === title)?.icon || p.icon, pages: []})
+    map.get(title)!.pages.push(p)
+  }
+  return [...map.values()]
+})
+const find = (id: string) => navigation.value.find(p => p.id === id)
+const home = computed(() => find('dashboard'))
+const landing = computed(() => home.value || navigation.value.find(p => p.id !== 'session') || find('session')!)
+const active = computed<Page>(() => find(hash.value.slice(2).split('?')[0]) ?? landing.value)
+const userQuery = computed(() => hash.value.split('?')[1] || '')
+const section = computed(() => groups.value.find(g => g.pages.includes(active.value)))
+const shortcuts = computed(() => navigation.value.filter(p => quick.some(q => q.id === p.id)))
 const expanded = ref(['系统管理'])
 const search = ref('')
 const drawer = ref(false)
 const compact = ref(false)
-const visible = computed(() => groups.map(g => ({
+const visible = computed(() => groups.value.map(g => ({
   ...g, pages: g.pages.filter(p => (g.title + p.title).includes(search.value.trim()))
 })).filter(g => g.pages.length))
 function toggle(title: string) {
@@ -31,16 +54,19 @@ function closeMenu() {
 }
 function navigate() {
   hash.value = location.hash
+  if (!props.access.admin) emit('refresh')
   closeMenu()
 }
 function escape(e: KeyboardEvent) {
   if (e.key === 'Escape') closeMenu()
 }
-watch(active, page => {
+watch(() => active.value.id, () => {
+  const page = active.value
   document.title = page.title + ' · Origin'
   if (section.value && !expanded.value.includes(section.value.title)) expanded.value.push(section.value.title)
   window.scrollTo(0, 0)
 }, { immediate: true })
+watch(() => active.value.title, title => { document.title = title + ' · Origin' })
 onMounted(() => {
   window.addEventListener('hashchange', navigate)
   window.addEventListener('keydown', escape)
@@ -57,21 +83,21 @@ const metrics = computed(() => [
   { name: '其他成员', count: props.users.length - admins.value, icon: UserFilled, target: 'roles' }
 ])
 const ratio = computed(() => props.users.length ? admins.value / props.users.length * 100 : 0)
-const roles = computed(() => [...new Set(props.users.map(u => u.role))].map(role => ({
-  role, count: props.users.filter(u => u.role === role).length
-})))
-const needsUsers = computed(() => ['dashboard', 'users', 'roles'].includes(active.value.id))
+const needsUsers = computed(() => active.value.id === 'dashboard' && !!find('users'))
+function onFocus() { if (!props.access.admin) emit('refresh') }
+onMounted(() => window.addEventListener('focus', onFocus))
+onUnmounted(() => window.removeEventListener('focus', onFocus))
 </script>
 
 <template>
   <div class="shell" :class="{ drawer, compact }">
     <button v-if="drawer" class="veil" aria-label="关闭菜单" @click="closeMenu"></button>
     <aside>
-      <a class="brand" href="#/dashboard" @click="closeMenu"><i></i>Origin</a>
+      <a class="brand" :href="'#/' + landing.id" @click="closeMenu"><i></i>Origin</a>
       <label class="find"><Search /><input v-model="search" type="search" placeholder="搜索菜单" aria-label="搜索菜单"></label>
       <nav>
-        <a v-if="'首页数据看板'.includes(search.trim())" href="#/dashboard" :class="{ selected: active === home }" @click="closeMenu">
-          <component :is="home.icon" />数据看板
+        <a v-if="home && ('首页' + home.title).includes(search.trim())" href="#/dashboard" :class="{ selected: active === home }" @click="closeMenu">
+          <component :is="home.icon" />{{ home.title }}
         </a>
         <div v-for="group in visible" :key="group.title">
           <button :aria-expanded="!!search || expanded.includes(group.title)" @click="toggle(group.title)">
@@ -84,7 +110,7 @@ const needsUsers = computed(() => ['dashboard', 'users', 'roles'].includes(activ
             </a>
           </div>
         </div>
-        <p v-if="!visible.length && !'首页数据看板'.includes(search.trim())">未找到菜单</p>
+        <p v-if="!visible.length && !(home && ('首页' + home.title).includes(search.trim()))">未找到菜单</p>
       </nav>
     </aside>
     <div class="workspace">
@@ -107,9 +133,9 @@ const needsUsers = computed(() => ['dashboard', 'users', 'roles'].includes(activ
           {{ error || '正在加载用户目录…' }}
           <button v-if="error" @click="$emit('refresh')">重试</button>
         </section>
-        <template v-else-if="active === home">
+        <template v-else-if="active === home && needsUsers">
           <div class="metrics">
-            <a v-for="m in metrics" :key="m.name" :href="'#/' + m.target" class="panel metric">
+            <a v-for="m in metrics" :key="m.name" :href="'#/' + (find(m.target) ? m.target : 'users')" class="panel metric">
               <span class="tile"><component :is="m.icon" /></span>
               <div>{{ m.name }}<strong>{{ m.count }}</strong></div><ArrowRight />
             </a>
@@ -137,22 +163,17 @@ const needsUsers = computed(() => ['dashboard', 'users', 'roles'].includes(activ
               </div>
             </section>
           </div>
-          <Directory :users="users" preview />
+          <Directory :users="users" />
         </template>
-        <Directory v-else-if="active.id === 'users'" :users="users" :preview="false" />
+        <section v-else-if="active === home" class="panel"><h2>欢迎回来，{{ username }}</h2>
+          <p>当前租户 · {{ tenant }}</p><div class="shortcuts"><a v-for="p in navigation.filter(p => p !== home)" :key="p.id" :href="'#/' + p.id"><span class="tile"><component :is="p.icon" /></span>{{ p.title }}</a></div>
+        </section>
+        <Users v-else-if="active.id === 'users'" :key="userQuery" :query="userQuery" :can-edit="access.admin" :request="request" @changed="$emit('refresh')" />
         <Audit v-else-if="active.id === 'logins' || active.id === 'operations'"
-          :key="active.id" :category="active.id" :request="request" />
-        <section v-else-if="active.id === 'roles'" class="panel">
-          <h2>本租户已分配角色</h2><p>按用户目录实时汇总，仅 ADMIN 可查看用户目录。角色编辑待接入。</p>
-          <div v-for="r in roles" :key="r.role" class="line"><b>{{ r.role }}</b>{{ r.count }} 人</div>
-          <p v-if="!roles.length">暂无已分配角色</p>
-        </section>
-        <section v-else-if="active.id === 'menus'" class="panel">
-          <h2>导航目录</h2><p>共 {{ pages.length }} 个页面 · 当前为静态菜单，支持点击跳转。权限配置待接入。</p>
-          <div v-for="p in pages" :key="p.id" class="line">
-            <a :href="'#/' + p.id">{{ p.title }}</a><code>#/{{ p.id }}</code>{{ p.planned ? '待接入' : '可查看' }}
-          </div>
-        </section>
+          :key="active.id" :category="active.id" :can-export="!!active.write" :request="request" />
+        <Organization v-else-if="['roles','menus','departments','jobs'].includes(active.id)" :key="active.id"
+          :kind="active.id" :request="request" :can-edit="!!active.write" :tenant="tenant"
+          :users="users" :admin="access.admin" @changed="$emit('refresh')" />
         <section v-else-if="active.id === 'api'" class="panel">
           <h2>后台接口清单</h2>
           <div v-for="[method,path,input,output] in endpoints" :key="path" class="line">
@@ -163,13 +184,15 @@ const needsUsers = computed(() => ['dashboard', 'users', 'roles'].includes(activ
           <span class="tile"><component :is="active.icon" /></span>
           <h2>{{ active.title }} · 待接入</h2>
           <p>计划功能为{{ active.planned }}。当前尚未接入业务接口。</p>
-          <a href="#/dashboard">返回数据看板</a>
+          <a :href="'#/' + landing.id">返回首页</a>
         </section>
         <section v-else class="panel">
           <div class="line">租户代码<b>{{ tenant }}</b></div>
           <div class="line">登录账号<b>{{ username }}</b></div>
           <div v-if="active.id === 'session'" class="line">会话存储<b>页面内存，刷新后需重新登录</b></div>
-          <div v-else class="line">租户成员<a href="#/users">查看用户目录</a></div>
+          <div class="line">角色 / 部门 / 岗位<b>{{ access.role }} / {{ access.department || '未分配' }} / {{ access.job || '未分配' }}</b></div>
+          <p v-if="active.remark" style="white-space:pre-wrap;overflow-wrap:anywhere">{{ active.remark }}</p>
+          <div v-if="active.id === 'tenant' && find('users')" class="line">租户成员<a href="#/users">查看用户目录</a></div>
         </section>
       </main>
     </div>

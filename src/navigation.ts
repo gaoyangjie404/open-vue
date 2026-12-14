@@ -9,6 +9,13 @@ export interface Page {
   title: string
   icon: Component
   planned?: string
+  write?: boolean
+  remark?: string
+}
+
+export type Access = {
+  admin: boolean; role: string; department: string; job: string
+  menus: { code: string; name: string; groupName: string; remark: string; write: boolean }[]
 }
 
 export const home: Page = { id: 'dashboard', title: '数据看板', icon: Grid }
@@ -17,8 +24,8 @@ export const groups: { title: string; icon: Component; pages: Page[] }[] = [
     { id: 'users', title: '用户管理', icon: User },
     { id: 'roles', title: '角色管理', icon: Lock },
     { id: 'menus', title: '菜单管理', icon: Menu },
-    { id: 'departments', title: '部门管理', icon: OfficeBuilding, planned: '维护组织架构、上级部门及部门负责人' },
-    { id: 'jobs', title: '岗位管理', icon: Suitcase, planned: '维护岗位编码及人员归属' },
+    { id: 'departments', title: '部门管理', icon: OfficeBuilding },
+    { id: 'jobs', title: '岗位管理', icon: Suitcase },
     { id: 'dictionary', title: '数据字典', icon: Notebook, planned: '管理字典类型和可选值' },
     { id: 'settings', title: '参数配置', icon: Operation, planned: '配置租户级系统参数' },
     { id: 'notices', title: '通知公告', icon: Bell, planned: '发布公告并设置可见范围' },
@@ -59,9 +66,22 @@ export const shortcuts = ['users', 'roles', 'menus', 'tenant', 'session', 'api']
   .map(id => pages.find(page => page.id === id)!)
 
 export const endpoints = [
+  ['GET', '/api/system/access', '已登录账号', '角色、组织归属和有效菜单权限'],
+  ['GET', '/api/system/organization/{kind}', '角色、菜单、部门或岗位查看权限', '当前租户配置与关联数量'],
+  ['POST', '/api/system/organization/{kind}', '对应维护权限', '创建配置项'],
+  ['PUT', '/api/system/organization/{kind}/{code}', '配置及版本号', '更新配置项'],
+  ['DELETE', '/api/system/organization/{kind}/{code}', '版本号', '删除未使用的配置项'],
+  ['GET', '/api/system/users/options', '可管理租户代码', '已启用的角色、部门、岗位'],
   ['GET', '/api/system/audit/{category}', '管理员 · logins 或 operations', '当前租户日志分页与统计'],
   ['GET', '/api/system/audit/{category}/export', '管理员 · 沿用查询条件', 'CSV 文件，最多 5000 条'],
   ['POST', '/api/auth/login', '租户代码、用户名和密码', '令牌及当前账号信息'],
   ['GET', '/api/system/users', '管理员的 origin-token 请求头', '本租户用户 ID、用户名和角色'],
+  ['GET', '/api/system/users/scope', '管理员', '允许绑定的租户和开户权限'],
+  ['GET', '/api/system/users/page', '租户、关键字、角色、状态、页码', '分页用户列表'],
+  ['GET', '/api/system/users/{id}', '管理范围内的用户 ID', '用户详情与版本号'],
+  ['POST', '/api/system/users', '用户资料、租户、初始密码', '新增用户'],
+  ['PUT', '/api/system/users/{id}', '用户资料、绑定租户、版本号', '更新后的用户'],
+  ['PUT', '/api/system/users/{id}/password', '新密码、版本号', '重置密码并注销会话'],
+  ['DELETE', '/api/system/users/{id}', '用户 ID、版本号', '逻辑删除并注销会话'],
   ['POST', '/api/auth/logout', 'origin-token 请求头', '退出会话，响应体为空'],
 ]

@@ -10,6 +10,15 @@ body {
   color: var(--ink);
   font: 14px/1.5 Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
 }
+.el-dialog {
+  --el-dialog-border-radius:24px;
+  --el-dialog-bg-color:#f5fcfd;
+  --el-dialog-padding-primary:22px;
+  box-shadow:0 24px 70px #07294b38,inset 0 1px 2px white;
+}
+.el-overlay { background-color:#0d304866 }
+.el-dialog .el-dialog__title { font-weight:600; color:var(--ink) }
+.el-dialog .el-dialog__header { padding-bottom:16px }
 /* The fixed artwork stays behind scrollable content and floating controls. */
 body::before {
   content:""; position:fixed; inset:0; z-index:-1;
@@ -48,12 +57,12 @@ nav .chevron { width:12px; margin-left:auto }
 .children small { margin-left:auto; font-size:11px; color:var(--muted) }
 .children .selected small { color:white }
 .workspace { margin-left:calc(var(--side) + var(--gutter)); min-width:0 }
-header,.between,.actions,.profile,.filters,.line { display:flex; align-items:center; gap:12px }
-header { position:sticky; top:var(--gutter); z-index:4; min-height:60px; padding:0 24px; border-radius:30px }
+.workspace > header,.between,.actions,.profile,.filters,.line { display:flex; align-items:center; gap:12px }
+.workspace > header { position:sticky; top:var(--gutter); z-index:4; min-height:60px; padding:0 24px; border-radius:30px }
 .crumb { display:flex; align-items:center; gap:12px; margin-left:6px; color:var(--muted) }
 .crumb svg,.directory a svg { width:12px; vertical-align:middle }
 .profile { margin-left:auto; gap:0; font-weight:600; max-width:35%; overflow:hidden }
-header button:last-child { padding-left:18px; margin-left:6px; border-left:1px solid var(--line); color:#506369; white-space:nowrap }
+.workspace > header button:last-child { padding-left:18px; margin-left:6px; border-left:1px solid var(--line); color:#506369; white-space:nowrap }
 .avatar { display:inline-grid; place-items:center; background:#e0f1ec; color:#167263; border-radius:50%; width:30px; height:30px; margin-right:10px; font-weight:600; flex:none }
 .content { max-width:1450px; margin:auto; padding:24px 3px 32px; display:grid; grid-template-columns:minmax(0,1fr); gap:18px }
 .between,.line { justify-content:space-between }
@@ -102,24 +111,24 @@ body {
   --rim:inset 0 1px 1px #fff, inset 1px 0 1px #ffffff9c, inset 0 -2px 4px #ffffff6b;
   --depth:0 9px 28px #164a7514,0 2px 5px #295e7d09;
 }
-.panel,header,aside,.login form {
+.panel,.workspace > header,aside,.login form {
   background:#f5fbfd;
   border:1px solid #ffffffb8;
   box-shadow:var(--rim),var(--depth);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .panel,header,aside,.login form {
+  .panel,.workspace > header,aside,.login form {
     --blur:blur(22px) saturate(135%);
     background:linear-gradient(118deg,#ffffffbb,#ffffff69 74%,#ffffff91);
     -webkit-backdrop-filter:var(--blur);
     backdrop-filter:var(--blur);
   }
-  aside,header,.login form {
+  aside,.workspace > header,.login form {
     --blur:blur(28px) saturate(145%);
     background:linear-gradient(138deg,#ffffffad,#ffffff54 62%,#ffffff89);
     box-shadow:var(--rim),inset -1px -1px 4px #fff9,0 10px 35px #0b426414;
   }
-  header { background-color:#e9fbff70 }
+  .workspace > header { background-color:#e9fbff70 }
   .directory,.drawer aside { background-color:#f0faff9c }
   .login form { box-shadow:var(--rim),inset 0 0 12px #ffffff6b,0 26px 75px #14426c33 }
 }
@@ -162,7 +171,7 @@ body {
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
   body::before { background:#daeeef }
-  .panel,header,aside,.drawer aside,.login form {
+  .panel,.workspace > header,aside,.drawer aside,.login form {
     background:#fafdff;
     -webkit-backdrop-filter:none;
     backdrop-filter:none;
@@ -186,7 +195,7 @@ body {
   .mobile,.drawer aside { display:flex }
   .drawer .veil { display:block; position:fixed; inset:0; z-index:4; background:#0d292e66 }
   .workspace { margin-left:0 }
-  header { padding:0 16px }
+  .workspace > header { padding:0 16px }
   .content { padding:18px 0; gap:14px }
 }
 @media(max-width:720px) {
@@ -202,9 +211,9 @@ body {
   .chart { min-height:170px }
   .content { padding:14px 0 }
   .panel { border-radius:21px }
-  header { min-height:52px; padding:0 12px }
+  .workspace > header { min-height:52px; padding:0 12px }
   h1 { font-size:21px }
-  header { font-size:13px; gap:8px }
-  header button:last-child { padding-left:10px }
+  .workspace > header { font-size:13px; gap:8px }
+  .workspace > header button:last-child { padding-left:10px }
   .profile { max-width:27% }
 }
