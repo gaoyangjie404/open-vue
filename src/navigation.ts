@@ -15,7 +15,7 @@ export interface Page {
 }
 
 export type Access = {
-  admin: boolean; role: string; department: string; job: string
+  admin: boolean; role: string; department: string; job: string; tenantManager: boolean
   menus: { code: string; name: string; groupName: string; remark: string; write: boolean }[]
 }
 
@@ -39,7 +39,7 @@ export const groups: { title: string; icon: Component; pages: Page[] }[] = [
   { title: '资源管理', icon: Folder, pages: [
     { id: 'files', title: '文件管理', icon: Files, planned: '上传、检索和授权下载租户文件' },
     { id: 'storage', title: '存储配置', icon: Setting, planned: '维护对象存储服务和访问策略' },
-    { id: 'messages', title: '消息中心', icon: ChatDotRound },
+    { id: 'messages', title: '消息中心', icon: ChatDotRound, planned: '查看站内消息及已读状态' },
   ] },
   { title: '系统监控', icon: Monitor, pages: [
     { id: 'session', title: '当前会话', icon: UserFilled },
@@ -50,7 +50,6 @@ export const groups: { title: string; icon: Component; pages: Page[] }[] = [
   ] },
   { title: 'AI 客服', icon: Service, pages: [
     { id: 'ai-chat', title: '智能问答', icon: ChatDotRound },
-    { id: 'support-chat', title: '人工客服', icon: Service },
   ] },
   { title: '日志审计', icon: Tickets, pages: [
     { id: 'logins', title: '登录日志', icon: Calendar },
@@ -71,22 +70,14 @@ export const shortcuts = ['users', 'roles', 'menus', 'tenant', 'session', 'api']
   .map(id => pages.find(page => page.id === id)!)
 
 export const endpoints = [
-  ['GET', '/api/system/notices/unread-count', '已登录用户', '当前用户的未读站内通知数'],
-  ['GET', '/api/system/notices/inbox', '已登录用户', '当前用户收件箱分页及类型筛选'],
-  ['PUT', '/api/system/notices/{id}/read', '该通知的接收人', '标记当前用户已读'],
-  ['PUT', '/api/system/notices/read-all', '已登录用户', '当前用户全部通知已读'],
-  ['GET', '/api/system/notices/admin/page', '通知公告查看权限', '当前租户通知公告分页'],
-  ['GET', '/api/system/notices/audience', '通知公告维护权限', '当前租户可选角色、部门和用户'],
-  ['POST', '/api/system/notices', '通知公告维护权限', '发布通知或预警并生成收件记录'],
-  ['PUT', '/api/system/notices/{id}/revoke', '通知公告维护权限', '撤回当前租户通知'],
   ['GET', '/api/system/access', '已登录账号', '角色、组织归属和有效菜单权限'],
-  ['GET', '/api/system/dashboard', '已登录账号', '用户、租户、审计、监控、AI 与通知看板汇总'],
   ['GET', '/api/system/organization/{kind}', '角色、菜单、部门或岗位查看权限', '当前租户配置与关联数量'],
   ['POST', '/api/system/organization/{kind}', '对应维护权限', '创建配置项'],
   ['PUT', '/api/system/organization/{kind}/{code}', '配置及版本号', '更新配置项'],
   ['DELETE', '/api/system/organization/{kind}/{code}', '版本号', '删除未使用的配置项'],
   ['GET', '/api/system/users/options', '可管理租户代码', '已启用的角色、部门、岗位'],
   ['GET', '/api/system/tenants/page', '租户列表查看权限，服务端限定管理范围', '租户名称、成员数及启用人数分页'],
+  ['POST', '/api/system/tenants', '租户列表维护权限且具有开户标记', '新增租户并初始化菜单与角色'],
   ['GET', '/api/system/monitor/services', '服务监控菜单查看权限', '当前 JVM 与 MySQL、Redis 健康探测'],
   ['GET', '/api/system/monitor/cache', '缓存监控菜单查看权限', 'Redis 全局用量、键数、命中率及吞吐汇总'],
   ['GET', '/api/system/audit/{category}', '管理员 · logins 或 operations', '当前租户日志分页与统计'],
@@ -101,15 +92,15 @@ export const endpoints = [
   ['PUT', '/api/system/users/{id}/password', '新密码、版本号', '重置密码并注销会话'],
   ['DELETE', '/api/system/users/{id}', '用户 ID、版本号', '逻辑删除并注销会话'],
   ['POST', '/api/auth/logout', 'origin-token 请求头', '退出会话，响应体为空'],
-   ['POST', '/api/ai/chat', 'ai-chat 菜单查看权限', 'AI 流式问答并保存问答记录，无可靠知识时转人工'],
+  ['POST', '/api/ai/chat', 'ai-chat 菜单查看权限', 'AI 流式问答并保存问答记录，无可靠知识时转人工'],
   ['GET', '/api/ai/knowledge', 'ai-chat 菜单查看权限', '当前租户的知识库列表'],
   ['POST', '/api/ai/knowledge', 'ai-chat 菜单维护权限', '新增知识条目并索引到向量库'],
   ['PUT', '/api/ai/knowledge/{id}', '知识条目与版本号', '更新知识内容并重新索引'],
   ['DELETE', '/api/ai/knowledge/{id}', '知识条目', '逻辑删除知识条目并移出向量库'],
-   ['POST', '/api/ai/knowledge/{id}/reindex', '启用的知识条目', '重新索引到向量库'],
-   ['POST', '/api/ai/knowledge/upload', 'ai-chat 菜单维护权限', '上传 TXT/Markdown 知识文件并索引'],
-   ['GET', '/api/ai/support/queue', 'ai-chat 菜单维护权限', '查看待接待和进行中的人工会话'],
-   ['GET', '/api/ai/support/{id}/messages', '会话客户或本租户客服', '读取持久化问答和人工聊天记录'],
-   ['POST', '/api/ai/support/{id}/transfer', '该会话客户', '创建人工客服排队请求'],
-   ['POST', '/api/ai/support/{id}/claim', 'ai-chat 菜单维护权限', '领取待接待人工会话'],
+  ['POST', '/api/ai/knowledge/{id}/reindex', '启用的知识条目', '重新索引到向量库'],
+  ['POST', '/api/ai/knowledge/upload', 'ai-chat 菜单维护权限', '上传 TXT/Markdown 知识文件并索引'],
+  ['GET', '/api/ai/support/queue', 'ai-chat 菜单维护权限', '查看待接待和进行中的人工会话'],
+  ['GET', '/api/ai/support/{id}/messages', '会话客户或本租户客服', '读取持久化问答和人工聊天记录'],
+  ['POST', '/api/ai/support/{id}/transfer', '该会话客户', '创建人工客服排队请求'],
+  ['POST', '/api/ai/support/{id}/claim', 'ai-chat 菜单维护权限', '领取待接待人工会话'],
 ]

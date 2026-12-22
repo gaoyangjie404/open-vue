@@ -316,7 +316,7 @@ const metrics = computed(() => {
           <p>当前租户 · {{ tenant }}</p><div class="shortcuts"><a v-for="p in navigation.filter(p => p !== home)" :key="p.id" :href="'#/' + p.id"><span class="tile"><component :is="p.icon" /></span>{{ p.title }}</a></div>
         </section>
         <Users v-else-if="active.id === 'users'" :key="userQuery" :query="userQuery" :can-edit="access.admin" :request="request" @changed="$emit('refresh')" />
-        <Tenants v-else-if="active.id === 'tenants'" :request="request" />
+        <Tenants v-else-if="active.id === 'tenants'" :request="request" :can-create="access.admin && access.tenantManager" />
         <Monitor v-else-if="active.id === 'services' || active.id === 'cache'" :key="active.id" :kind="active.id" :request="request" />
         <Audit v-else-if="active.id === 'logins' || active.id === 'operations'"
           :key="active.id" :category="active.id" :can-export="!!active.write" :request="request" />
