@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { ElButton, ElInput, ElMessage } from 'element-plus'
 import Console from './Console.vue'
 import type { Access } from './navigation'
+
+const STORAGE_KEY = 'origin_session'
 
 const access = ref<Access>()
 
@@ -19,15 +21,22 @@ function clearSession() {
   users.value = []
   updated.value = ''
   error.value = ''
+  sessionStorage.removeItem(STORAGE_KEY)
   history.replaceState(null, '', location.pathname + location.search)
+}
+
+function saveSession(data: { token: string; tenant: string; username: string }) {
+  session.value = data
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data))
 }
 
 async function request(path: string, payload?: object, download = false, method = payload ? 'POST' : 'GET') {
   const current = session.value
+  const multipart = payload instanceof FormData
   const response = await fetch('/api/' + path, {
     method,
-    headers: { 'Content-Type': 'application/json', 'origin-token': session.value?.token ?? '' },
-    body: JSON.stringify(payload)
+    headers: { ...(multipart ? {} : { 'Content-Type': 'application/json' }), 'origin-token': session.value?.token ?? '' },
+    body: payload ? (payload instanceof FormData ? payload : JSON.stringify(payload)) : undefined
   })
   if (download && response.ok && response.headers.get('content-type')?.includes('text/csv'))
     return response.blob()
@@ -42,6 +51,40 @@ async function request(path: string, payload?: object, download = false, method 
   return result
 }
 
+async function streamRequest(path: string, payload: object, onEvent: (event: string, data: unknown) => void) {
+  const current = session.value
+  const response = await fetch('/api/' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'origin-token': current?.token ?? '' },
+    body: JSON.stringify(payload)
+  })
+  if (!response.ok) {
+    const result = await response.json().catch(() => null)
+    if (response.status === 401 && current === session.value) clearSession()
+    throw new Error(result?.message || `请求失败（${response.status}）`)
+  }
+  if (!response.body) throw new Error('浏览器不支持流式响应')
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (true) {
+    const { value, done } = await reader.read()
+    buffer += decoder.decode(value, { stream: !done })
+    const events = buffer.split(/\r?\n\r?\n/)
+    buffer = events.pop() ?? ''
+    for (const block of events) {
+      let event = 'message'
+      const data: string[] = []
+      for (const line of block.split(/\r?\n/)) {
+        if (line.startsWith('event:')) event = line.slice(6).trim()
+        else if (line.startsWith('data:')) data.push(line.slice(5).trim())
+      }
+      if (data.length) onEvent(event, JSON.parse(data.join('\n')))
+    }
+    if (done) break
+  }
+}
+
 async function run(action: 'login' | 'refresh' | 'logout') {
   if (busy.value) return
   busy.value = true
@@ -52,7 +95,8 @@ async function run(action: 'login' | 'refresh' | 'logout') {
       return
     }
     if (action === 'login') {
-      session.value = await request('auth/login', form)
+      const data = await request('auth/login', form) as { token: string; tenant: string; username: string }
+      saveSession(data)
       form.password = ''
     }
     error.value = ''
@@ -72,10 +116,20 @@ async function run(action: 'login' | 'refresh' | 'logout') {
     busy.value = false
   }
 }
+
+onMounted(() => {
+  try {
+    const saved = sessionStorage.getItem(STORAGE_KEY)
+    if (saved) {
+      session.value = JSON.parse(saved)
+      void run('refresh')
+    }
+  } catch { sessionStorage.removeItem(STORAGE_KEY) }
+})
 </script>
 
 <template>
-  <Console v-if="session && access" :access="access" :tenant="session.tenant" :username="session.username" :request="request"
+  <Console v-if="session && access" :access="access" :tenant="session.tenant" :username="session.username" :request="request" :stream-request="streamRequest"
     :users="users" :busy="busy" :error="error" :updated="updated"
     @refresh="run('refresh')" @logout="run('logout')" />
   <main v-else-if="session" class="login">

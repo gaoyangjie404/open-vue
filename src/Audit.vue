@@ -40,6 +40,14 @@ function outcome(status: number) {
   if (status === 400) return '请求参数错误'
   return status >= 500 ? '服务处理失败' : '请求失败'
 }
+function statusBadgeClass(status: number) {
+  if (status < 400) return 'ok'
+  if (status < 500) return 'warn'
+  return 'err'
+}
+function methodBadgeClass(method: string) {
+  return method.toLowerCase()
+}
 function message(e: unknown) { return e instanceof Error ? e.message : '无法读取审计日志' }
 
 function search() {
@@ -119,8 +127,10 @@ search()
       </fieldset>
     </form>
     <div class="toolbar">
-      <div v-if="current" class="counts">共 <b>{{ current.total }}</b> 条
-        <span>成功 {{ current.total - current.failures }}</span><span>失败 {{ current.failures }}</span>
+      <div v-if="current" class="counts">
+        <span class="count-chip total">共 <b>{{ current.total }}</b> 条</span>
+        <span class="count-chip ok">成功 {{ current.total - current.failures }}</span>
+        <span class="count-chip err">失败 {{ current.failures }}</span>
       </div>
       <div class="buttons">
         <button :disabled="busy" @click="load(1,true)"><Refresh />刷新</button>
@@ -137,7 +147,7 @@ search()
         <tbody><tr v-for="row in current.items" :key="row.id">
           <td>{{ format(row.time) }}</td><td>{{ row.username || '未匹配账号' }}</td>
           <td>{{ login ? row.browser + ' / ' + row.os : row.action }}</td>
-          <td><span class="tag" :class="{ failed:row.status >= 400 }">{{ row.status < 400 ? '成功' : '失败' }} · {{ row.status }}</span></td>
+          <td><span class="status-badge" :class="statusBadgeClass(row.status)">{{ row.status < 400 ? '成功' : '失败' }} · {{ row.status }}</span></td>
           <td>{{ row.ip }}</td><td>{{ row.duration }} ms</td>
           <td><button class="link" @click="detail = row">查看</button></td>
         </tr></tbody>
@@ -149,18 +159,51 @@ search()
         layout="sizes, prev, pager, next" @current-change="load($event)" @size-change="size = $event; load(1)" />
     </ElConfigProvider>
     <small>日期包含首尾两天。导出当前查询的全部结果，最多 5000 条。连接 IP 可能为代理地址。</small>
+
     <ElDialog :model-value="!!detail" :title="login ? '登录详情' : '操作详情'" width="min(92vw, 560px)" append-to-body
       @update:model-value="detail = undefined">
-      <dl v-if="detail">
-        <dt>发生时间</dt><dd>{{ format(detail.time) }}（北京时间）</dd>
-        <dt>账号</dt><dd>{{ detail.username || '未匹配账号' }} · ID {{ detail.actorId || '—' }}</dd>
-        <dt>事件</dt><dd>{{ detail.action }}</dd>
-        <dt>处理结果</dt><dd>{{ outcome(detail.status) }} · HTTP {{ detail.status }} · {{ detail.duration }} ms</dd>
-        <dt>连接 IP</dt><dd>{{ detail.ip }}</dd>
-        <dt>客户端</dt><dd>{{ detail.browser }} / {{ detail.os }}</dd>
-        <dt>接口</dt><dd>{{ detail.method }} {{ detail.route }}</dd>
-        <dt>请求 ID</dt><dd>{{ detail.requestId }}</dd>
-      </dl>
+      <div v-if="detail" class="detail-card">
+        <div class="detail-header">
+          <span class="status-badge lg" :class="statusBadgeClass(detail.status)">{{ outcome(detail.status) }}</span>
+          <span class="detail-meta">HTTP {{ detail.status }} · {{ detail.duration }} ms</span>
+        </div>
+        <div class="detail-section">
+          <div class="detail-label">发生时间</div>
+          <div class="detail-value">{{ format(detail.time) }}（北京时间）</div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-label">账号</div>
+          <div class="detail-value">{{ detail.username || '未匹配账号' }} · ID {{ detail.actorId || '—' }}</div>
+        </div>
+        <div class="detail-section" v-if="!login">
+          <div class="detail-label">操作名称</div>
+          <div class="detail-value">{{ detail.action }}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-section half">
+            <div class="detail-label">请求方式</div>
+            <span class="method-badge" :class="methodBadgeClass(detail.method)">{{ detail.method }}</span>
+          </div>
+          <div class="detail-section half">
+            <div class="detail-label">连接 IP</div>
+            <div class="detail-value">{{ detail.ip }}</div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-label">接口路径</div>
+          <code class="detail-code">{{ detail.route }}</code>
+        </div>
+        <div class="detail-row">
+          <div class="detail-section half">
+            <div class="detail-label">客户端</div>
+            <div class="detail-value">{{ detail.browser }} / {{ detail.os }}</div>
+          </div>
+          <div class="detail-section half">
+            <div class="detail-label">请求 ID</div>
+            <code class="detail-code small">{{ detail.requestId }}</code>
+          </div>
+        </div>
+      </div>
     </ElDialog>
   </section>
 </template>
@@ -174,18 +217,46 @@ input,select,.buttons button { background:#ffffffa6; border:1px solid white; bor
 .buttons .primary { background:var(--green); color:white }
 .buttons button:hover { box-shadow:var(--depth) }
 .toolbar { justify-content:space-between; margin:22px 0 14px; padding-top:18px; border-top:1px solid var(--line) }
-.counts span { border-left:1px solid #aec9cd; padding-left:12px }
+
+.count-chip { padding:5px 12px; border-radius:10px; font-size:13px }
+.count-chip.total { background:#edf3f3 }
+.count-chip.ok { background:#dff4ed; color:#075f56 }
+.count-chip.err { background:#ffebe7; color:#a42d28 }
+
 .scroll { overflow:auto; border-radius:15px }
 table { width:100%; text-align:left; border-collapse:collapse; font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums }
 th,td { padding:13px 12px; border-bottom:1px solid var(--line) }
 th,tr:hover { background:#ffffff85 }
 th:last-child,td:last-child { position:sticky; right:0; background:#edf9fa }
-.failed { color:#a42d28; background:#ffebe7 }
+
+.status-badge { font-size:12px; padding:3px 10px; border-radius:8px; font-weight:600 }
+.status-badge.ok { color:#075f56; background:#dff4ed }
+.status-badge.warn { color:#9a6700; background:#fff8c5 }
+.status-badge.err { color:#a42d28; background:#ffebe7 }
+.status-badge.lg { font-size:14px; padding:5px 14px }
+
 .link { color:var(--green); font-weight:600 }
 .notice { padding:54px 0; text-align:center }
 small { display:block; margin-top:18px; font-size:12px }
-dl { display:grid; grid-template-columns:80px 1fr; gap:16px; line-height:1.6 }
-dd { margin:0; overflow-wrap:anywhere; color:var(--ink) }
+
+.detail-card { display:flex; flex-direction:column; gap:16px }
+.detail-header { display:flex; align-items:center; gap:14px; padding-bottom:14px; border-bottom:1px solid var(--line) }
+.detail-meta { color:var(--muted); font-size:14px }
+.detail-section { display:grid; grid-template-columns:72px 1fr; gap:12px; align-items:start }
+.detail-section.half { grid-template-columns:1fr }
+.detail-label { font-size:13px; color:var(--muted); font-weight:600; padding-top:2px }
+.detail-value { font-size:14px; line-height:1.5; overflow-wrap:anywhere }
+.detail-code { font-family:'Cascadia Code','Fira Code','Consolas',monospace; font-size:13px; background:#f0f5f7; padding:6px 10px; border-radius:8px; overflow-wrap:anywhere }
+.detail-code.small { font-size:11px }
+.detail-row { display:flex; gap:16px }
+.detail-row .detail-section { flex:1 }
+
+.method-badge { font-size:12px; font-weight:700; padding:3px 10px; border-radius:6px; display:inline-block }
+.method-badge.get { color:#1a7f37; background:#dafbe1 }
+.method-badge.post { color:#8250df; background:#fbe5ff }
+.method-badge.put { color:#9a6700; background:#fff8c5 }
+.method-badge.delete { color:#cf222e; background:#ffebe9 }
+
 .el-pagination { flex-wrap:wrap; gap:6px }
 @media(max-width:760px) {
   thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
@@ -204,5 +275,6 @@ dd { margin:0; overflow-wrap:anywhere; color:var(--ink) }
   input,select { width:100%; padding:0 8px }
   .el-pagination { justify-content:center }
   :deep(.el-pagination__sizes) { width:100%; display:flex; justify-content:center }
+  .detail-row { flex-direction:column; gap:0 }
 }
 </style>
