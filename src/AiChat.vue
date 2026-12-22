@@ -3,7 +3,7 @@ import { ref, nextTick, onMounted, onUnmounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Delete, Edit, Document, ChatDotRound, Service, Upload, Close } from '@element-plus/icons-vue'
 
-type Message = { role: 'user' | 'assistant'; content: string; sources?: string[] }
+type Message = { role: 'user' | 'assistant'; content: string; sources?: string[]; error?: string }
 type Knowledge = { id: string; tenantId: string; title: string; content: string; enabled: boolean; revision: number }
 
 const props = defineProps<{
@@ -75,7 +75,7 @@ async function send(text?: string) {
     }, abort.signal)
     if (!answer.content) answer.content = 'AI 未返回内容'
   } catch (e) {
-    if (!answer.content) answer.content = abort.signal.aborted ? '回答已取消' : e instanceof Error ? e.message : '请求失败'
+    answer.error = abort.signal.aborted ? '回答已取消' : e instanceof Error ? e.message : '请求失败'
   } finally {
     loading.value = false
     sending.value = false
@@ -220,6 +220,7 @@ onMounted(() => {
             </div>
             <div class="message-content">
               <div class="message-bubble" :class="msg.role">{{ msg.content }}</div>
+              <p v-if="msg.error" class="message-error" role="alert">{{ msg.error }}<template v-if="msg.content">（以上回答未完成）</template></p>
               <div v-if="msg.sources?.length" class="message-sources">
                 <span v-for="s in msg.sources" :key="s" class="source-chip">📄 {{ s }}</span>
               </div>
@@ -483,6 +484,7 @@ onMounted(() => {
   border-top-right-radius: 4px;
 }
 .message-sources { display: flex; flex-wrap: wrap; gap: 6px; }
+.message-error { color: #a52a2a; font-size: 13px; white-space: pre-wrap; }
 .source-chip {
   font-size: 12px;
   color: var(--green);
