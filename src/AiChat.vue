@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, nextTick, onMounted, computed } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Delete, Edit, Document, ChatDotRound, Service, Upload, Close } from '@element-plus/icons-vue'
 
@@ -8,9 +8,11 @@ type Knowledge = { id: string; tenantId: string; title: string; content: string;
 
 const props = defineProps<{
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
-  streamRequest: (path: string, payload: object, onEvent: (event: string, data: unknown) => void) => Promise<void>
+  streamRequest: (path: string, payload: object, onEvent: (event: string, data: unknown) => void, signal?: AbortSignal) => Promise<void>
 }>()
 const emit = defineEmits(['changed'])
+let abort: AbortController | undefined
+onUnmounted(() => abort?.abort())
 
 const messages = ref<Message[]>([])
 const input = ref('')
@@ -50,9 +52,11 @@ async function send(text?: string) {
     conversationTitle.value = question.length > 20 ? question.substring(0, 20) + '…' : question
   }
   messages.value.push({ role: 'user', content: question })
-  const answer: Message = { role: 'assistant', content: '' }
+  // Must be reactive: mutating the raw object after push() would not trigger a re-render.
+  const answer = reactive<Message>({ role: 'assistant', content: '' })
   messages.value.push(answer)
   loading.value = true
+  abort = new AbortController()
   scrollToBottom()
   try {
     await props.streamRequest('ai/chat', { message: question, conversationId: conversationId.value || undefined }, (event, value) => {
@@ -68,10 +72,10 @@ async function send(text?: string) {
       }
       else if (event === 'error') throw new Error(data.message || 'AI 请求失败')
       scrollToBottom()
-    })
+    }, abort.signal)
     if (!answer.content) answer.content = 'AI 未返回内容'
   } catch (e) {
-    answer.content = e instanceof Error ? e.message : '请求失败'
+    if (!answer.content) answer.content = abort.signal.aborted ? '回答已取消' : e instanceof Error ? e.message : '请求失败'
   } finally {
     loading.value = false
     sending.value = false

@@ -18,7 +18,8 @@ let pollHandle: number | undefined
 
 const reason = (e: unknown) => e instanceof Error ? e.message : '请求失败，请重试'
 const typeName = (type: string) => type === 'ALERT' ? '预警' : '通知'
-const severityName = (severity: string) => severity === 'HIGH' ? '高' : severity === 'MEDIUM' ? '中' : '低'
+const severityNames: Record<string, string> = { CRITICAL: '严重', WARNING: '警告', NORMAL: '普通' }
+const severityName = (severity: string) => severityNames[severity] ?? severity
 
 async function loadUnread() {
   try {

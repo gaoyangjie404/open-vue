@@ -17,7 +17,7 @@ import ApiDoc from './ApiDoc.vue'
 
 const props = defineProps<{
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
-  streamRequest: (path: string, payload: object, onEvent: (event: string, data: unknown) => void) => Promise<void>
+  streamRequest: (path: string, payload: object, onEvent: (event: string, data: unknown) => void, signal?: AbortSignal) => Promise<void>
   access: Access
   username: string; tenant: string; busy: boolean; updated: string; error: string
   users: { id: string; username: string; role: string }[]
@@ -138,7 +138,8 @@ async function markAllRead() {
   } catch (e) { ElMessage.error(e instanceof Error ? e.message : '标记已读失败') }
 }
 function typeName(type: string) { return type === 'ALERT' ? '预警' : '通知' }
-function severityName(severity: string) { return severity === 'HIGH' ? '高' : severity === 'MEDIUM' ? '中' : '低' }
+const severityNames: Record<string, string> = { CRITICAL: '严重', WARNING: '警告', NORMAL: '普通' }
+function severityName(severity: string) { return severityNames[severity] ?? severity }
 function onFocus() {
   void refreshUnread()
   if (inboxOpen.value) void loadInbox(inboxPage.value)
@@ -337,7 +338,7 @@ const metrics = computed(() => {
         <section v-else class="panel">
           <div class="line">租户代码<b>{{ tenant }}</b></div>
           <div class="line">登录账号<b>{{ username }}</b></div>
-          <div v-if="active.id === 'session'" class="line">会话存储<b>页面内存，刷新后需重新登录</b></div>
+          <div v-if="active.id === 'session'" class="line">会话存储<b>当前标签页内，关闭标签页后需重新登录</b></div>
           <div class="line">角色 / 部门 / 岗位<b>{{ access.role }} / {{ access.department || '未分配' }} / {{ access.job || '未分配' }}</b></div>
           <p v-if="active.remark" style="white-space:pre-wrap;overflow-wrap:anywhere">{{ active.remark }}</p>
           <div v-if="active.id === 'tenant' && find('users')" class="line">租户成员<a href="#/users">查看用户目录</a></div>

@@ -14,6 +14,17 @@ const users = ref<{ id: string; username: string; role: string }[]>([])
 const busy = ref(false)
 const error = ref('')
 const updated = ref('')
+const REQUEST_TIMEOUT = 20000
+
+function timedFetch(path: string, init: RequestInit, timeout = REQUEST_TIMEOUT, outer?: AbortSignal) {
+  const controller = new AbortController()
+  const stop = () => controller.abort()
+  outer?.addEventListener('abort', stop, { once: true })
+  const timer = setTimeout(stop, timeout)
+  return fetch('/api/' + path, { ...init, signal: controller.signal })
+    .catch(e => { throw controller.signal.aborted ? new Error('请求超时或已取消，请稍后重试') : e })
+    .finally(() => { clearTimeout(timer); outer?.removeEventListener('abort', stop) })
+}
 
 function clearSession() {
   access.value = undefined
@@ -33,11 +44,11 @@ function saveSession(data: { token: string; tenant: string; username: string }) 
 async function request(path: string, payload?: object, download = false, method = payload ? 'POST' : 'GET') {
   const current = session.value
   const multipart = payload instanceof FormData
-  const response = await fetch('/api/' + path, {
+  const response = await timedFetch(path, {
     method,
     headers: { ...(multipart ? {} : { 'Content-Type': 'application/json' }), 'origin-token': session.value?.token ?? '' },
     body: payload ? (payload instanceof FormData ? payload : JSON.stringify(payload)) : undefined
-  })
+  }, download ? 60000 : REQUEST_TIMEOUT)
   if (download && response.ok && response.headers.get('content-type')?.includes('text/csv'))
     return response.blob()
   const result = await response.json().catch(() => null)
@@ -51,37 +62,52 @@ async function request(path: string, payload?: object, download = false, method 
   return result
 }
 
-async function streamRequest(path: string, payload: object, onEvent: (event: string, data: unknown) => void) {
+async function streamRequest(path: string, payload: object, onEvent: (event: string, data: unknown) => void, outer?: AbortSignal) {
   const current = session.value
+  const controller = new AbortController()
+  const stop = () => controller.abort()
+  outer?.addEventListener('abort', stop)
   const response = await fetch('/api/' + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'origin-token': current?.token ?? '' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal: controller.signal
   })
   if (!response.ok) {
+    outer?.removeEventListener('abort', stop)
     const result = await response.json().catch(() => null)
     if (response.status === 401 && current === session.value) clearSession()
     throw new Error(result?.message || `请求失败（${response.status}）`)
   }
-  if (!response.body) throw new Error('浏览器不支持流式响应')
+  if (!response.body) { outer?.removeEventListener('abort', stop); throw new Error('浏览器不支持流式响应') }
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
-  let buffer = ''
-  while (true) {
-    const { value, done } = await reader.read()
-    buffer += decoder.decode(value, { stream: !done })
-    const events = buffer.split(/\r?\n\r?\n/)
-    buffer = events.pop() ?? ''
-    for (const block of events) {
-      let event = 'message'
-      const data: string[] = []
-      for (const line of block.split(/\r?\n/)) {
-        if (line.startsWith('event:')) event = line.slice(6).trim()
-        else if (line.startsWith('data:')) data.push(line.slice(5).trim())
-      }
-      if (data.length) onEvent(event, JSON.parse(data.join('\n')))
+  const dispatch = (block: string) => {
+    let event = 'message'
+    const data: string[] = []
+    for (const line of block.split(/\r?\n/)) {
+      if (line.startsWith('event:')) event = line.slice(6).trim()
+      else if (line.startsWith('data:')) data.push(line.slice(5).trim())
     }
-    if (done) break
+    if (!data.length) return
+    let parsed: unknown
+    try { parsed = JSON.parse(data.join('\n')) } catch { throw new Error('服务返回了无法解析的数据') }
+    onEvent(event, parsed)
+  }
+  let buffer = ''
+  try {
+    while (true) {
+      const { value, done } = await reader.read()
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true })
+      const events = buffer.split(/\r?\n\r?\n/)
+      buffer = events.pop() ?? ''
+      for (const block of events) dispatch(block)
+      if (done) { if (buffer.trim()) dispatch(buffer); break }
+    }
+  } finally {
+    // Releases the connection when the caller leaves the page or the stream fails.
+    outer?.removeEventListener('abort', stop)
+    reader.cancel().catch(() => {})
   }
 }
 
@@ -90,7 +116,7 @@ async function run(action: 'login' | 'refresh' | 'logout') {
   busy.value = true
   try {
     if (action === 'logout') {
-      await request('auth/logout', {})
+      try { await request('auth/logout', {}) } catch { /* the local session is cleared even when the server is unreachable */ }
       clearSession()
       return
     }
