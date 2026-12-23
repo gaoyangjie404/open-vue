@@ -16,7 +16,7 @@ export interface Page {
 
 export type Access = {
   admin: boolean; role: string; department: string; job: string; tenantManager: boolean
-  menus: { code: string; name: string; groupName: string; remark: string; write: boolean }[]
+  menus: { code: string; name: string; groupName: string; remark: string; write: boolean; menuType?: string }[]
 }
 
 export const home: Page = { id: 'dashboard', title: '数据看板', icon: Grid }
@@ -44,9 +44,12 @@ export const groups: { title: string; icon: Component; pages: Page[] }[] = [
   { title: '系统监控', icon: Monitor, pages: [
     { id: 'session', title: '当前会话', icon: UserFilled },
     { id: 'online', title: '在线用户', icon: Connection },
-    { id: 'tasks', title: '定时任务', icon: Timer, planned: '配置任务调度并查看执行结果' },
+    { id: 'tasks', title: '定时任务', icon: Timer },
+    { id: 'alerts', title: '告警规则', icon: Bell },
     { id: 'services', title: '服务监控', icon: Cpu },
     { id: 'cache', title: '缓存监控', icon: DataAnalysis },
+    { id: 'server', title: '服务器资源', icon: Cpu },
+    { id: 'pool', title: '连接池', icon: Connection },
   ] },
   { title: 'AI 客服', icon: Service, pages: [
     { id: 'ai-chat', title: '智能问答', icon: ChatDotRound },
@@ -86,6 +89,20 @@ export const endpoints = [
   ['PUT', '/api/system/tenants/{tenantId}/plan', 'tenants 菜单维护权限', '调整到期时间和账号上限'],
   ['GET', '/api/system/monitor/services', '服务监控菜单查看权限', '当前 JVM 与 MySQL、Redis 健康探测'],
   ['GET', '/api/system/monitor/cache', '缓存监控菜单查看权限', 'Redis 全局用量、键数、命中率及吞吐汇总'],
+  ['GET', '/api/system/monitor/server', '服务监控菜单查看权限', '操作系统、CPU 负载、进程内存与各磁盘使用率'],
+  ['GET', '/api/system/monitor/pool', '服务监控菜单查看权限', 'HikariCP 活跃、空闲、等待连接与池上限'],
+  ['GET', '/api/system/alerts/rules/page', 'alerts 菜单查看权限', '当前租户告警规则分页'],
+  ['POST', '/api/system/alerts/rules', 'alerts 菜单维护权限', '新增告警规则'],
+  ['PUT', '/api/system/alerts/rules/{id}', '规则资料与版本号', '更新告警规则'],
+  ['DELETE', '/api/system/alerts/rules/{id}', '版本号', '删除告警规则及其事件'],
+  ['GET', '/api/system/alerts/events/page', 'alerts 菜单查看权限', '告警事件分页，含触发与恢复状态'],
+  ['GET', '/api/system/jobs/page', 'tasks 菜单查看权限', '当前租户定时任务分页'],
+  ['POST', '/api/system/jobs', 'tasks 菜单维护权限', '新增定时任务'],
+  ['PUT', '/api/system/jobs/{id}', '任务资料与版本号', '更新定时任务'],
+  ['PUT', '/api/system/jobs/{id}/status', 'tasks 菜单维护权限', '启停定时任务'],
+  ['POST', '/api/system/jobs/{id}/run', 'tasks 菜单维护权限', '立即执行一次'],
+  ['DELETE', '/api/system/jobs/{id}', '版本号', '删除任务及其执行日志'],
+  ['GET', '/api/system/jobs/{id}/logs', 'tasks 菜单查看权限', '任务执行日志分页'],
   ['GET', '/api/system/audit/{category}', '管理员 · logins 或 operations', '当前租户日志分页与统计'],
   ['GET', '/api/system/audit/{category}/export', '管理员 · 沿用查询条件', 'CSV 文件，最多 5000 条'],
   ['POST', '/api/auth/login', '租户代码、用户名和密码', '令牌及当前账号信息'],

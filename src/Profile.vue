@@ -11,7 +11,7 @@ const props = defineProps<{
   username: string
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
 }>()
-const emit = defineEmits(['changed'])
+const emit = defineEmits(['changed', 'logout'])
 
 const me = ref<Me>()
 const busy = ref(false)
@@ -92,7 +92,10 @@ reload()
   <section class="panel profile">
     <div class="between">
       <h2>个人中心</h2>
-      <button class="pill" :disabled="busy" @click="reload">刷新</button>
+      <div class="actions">
+        <button class="pill" :disabled="busy" @click="reload">刷新</button>
+        <button class="pill danger" :disabled="busy" @click="emit('logout')">退出登录</button>
+      </div>
     </div>
 
     <p v-if="error" role="alert">{{ error }} <button @click="reload">重试</button></p>
@@ -150,6 +153,9 @@ reload()
 <style scoped>
 .between { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .between h2 { margin: 0; font-size: 20px; }
+.actions { display: flex; gap: 10px; }
+.actions .pill.danger { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-soft); }
+.actions .pill.danger:hover { color: var(--danger); border-color: var(--danger); }
 .info-card { margin-bottom: 16px; }
 .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px; }
 .info-item { display: grid; gap: 4px; }

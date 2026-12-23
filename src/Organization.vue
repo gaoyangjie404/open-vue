@@ -21,6 +21,8 @@ const memberKey = ({roles:'role', departments:'department', jobs:'job'} as Recor
 const scopeNames: Record<string,string> = { ALL:'本租户全部', DEPARTMENT:'本部门', SELF:'仅本人' }
 const writeNames: Record<string,string> = { departments:'维护', jobs:'维护', logins:'导出', operations:'导出' }
 const core = ['session','dashboard','roles','menus','users']
+const hiddenButtons = new Set(['user:create','user:reset-password','user:delete','user:disable',
+  'user:bind-tenant','notice:publish','notice:revoke','org:manage'])
 const base = 'system/organization/' + kind
 const query = ref('')
 const state = ref('')
@@ -58,9 +60,10 @@ async function reload() {
   busy.value = true
   error.value = ''
   try {
-    items.value = await props.request(base) as Item[]
-    if (kind === 'roles' && props.admin) menus.value = await props.request('system/organization/menus') as Item[]
-    if (kind === 'menus') menus.value = items.value
+    const fetched = await props.request(base) as Item[]
+    items.value = kind === 'menus' ? fetched.filter(m => !hiddenButtons.has(m.code)) : fetched
+    if (kind === 'roles' && props.admin) menus.value = (await props.request('system/organization/menus') as Item[]).filter(m => !hiddenButtons.has(m.code))
+    if (kind === 'menus') menus.value = items.value.filter(m => !hiddenButtons.has(m.code))
     page.value = 1
   } catch (e) { error.value = e instanceof Error ? e.message : '加载失败' }
   finally { busy.value = false }

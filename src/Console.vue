@@ -10,6 +10,7 @@ import Audit from './Audit.vue'
 import Tenants from './Tenants.vue'
 import CurrentTenant from './CurrentTenant.vue'
 import Monitor from './Monitor.vue'
+import Alerts from './Alerts.vue'
 import AiChat from './AiChat.vue'
 import Notices from './Notices.vue'
 import Messages from './Messages.vue'
@@ -17,6 +18,7 @@ import SupportChat from './SupportChat.vue'
 import ApiDoc from './ApiDoc.vue'
 import Profile from './Profile.vue'
 import OnlineUsers from './OnlineUsers.vue'
+import Jobs from './Jobs.vue'
 
 const props = defineProps<{
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
@@ -38,7 +40,7 @@ const inboxType = ref('')
 let pollHandle: number | undefined
 const hash = ref(location.hash)
 const navigation = computed<Page[]>(() => {
-  const items = props.access.menus.map(menu => {
+  const items = props.access.menus.filter(menu => menu.menuType !== 'BUTTON').map(menu => {
     const original = pages.find(p => p.id === menu.code)
     return { ...original, id: menu.code, title: menu.name, icon: original?.icon || User,
       write: menu.write, remark: menu.remark, groupName: menu.groupName }
@@ -74,12 +76,16 @@ const descriptions: Record<string, string> = {
   operations: '检索操作记录，追踪关键业务变更。',
   services: '查看应用运行状态与基础服务健康情况。',
   cache: '查看缓存用量、命中率与运行指标。',
+  server: '查看操作系统、CPU 负载、进程内存与磁盘使用率。',
+  pool: '查看数据库连接池活跃、空闲与等待连接情况。',
+  alerts: '按堆内存、CPU、系统内存、MySQL/Redis 可用性与连接池等待配置阈值；触发时自动发通知并记录，恢复后自动结案。',
   'ai-chat': '连接知识与问题，让每一次解答更高效。',
   'support-chat': '接待咨询、恢复会话，及时回应用户。',
   notices: '发布通知与预警，让信息送达合适的成员。',
   messages: '集中查看通知、预警与未读消息。',
   session: '查看个人信息、修改昵称和密码。',
   online: '查看当前在线的成员会话，必要时可强制下线。',
+  tasks: '配置 Cron 定时任务，启停、立即执行并查看每次执行结果。',
   api: '浏览接口说明与调用要求。'
 }
 const pageDescription = computed(() => descriptions[active.value.id] || '')
@@ -347,8 +353,8 @@ const metrics = computed(() => {
         </section>
         <Users v-else-if="active.id === 'users'" :key="userQuery" :query="userQuery" :can-edit="access.admin" :request="request" @changed="$emit('refresh')" />
         <CurrentTenant v-else-if="active.id === 'tenant'" :key="active.id" :request="request" :username="username" @changed="$emit('refresh')" />
-        <Tenants v-else-if="active.id === 'tenants'" :request="request" :can-create="access.admin && access.tenantManager" @changed="$emit('refresh')" />
-        <Monitor v-else-if="active.id === 'services' || active.id === 'cache'" :key="active.id" :kind="active.id" :request="request" />
+        <Tenants v-else-if="active.id === 'tenants'" :request="request" @changed="$emit('refresh')" />
+        <Monitor v-else-if="active.id === 'services' || active.id === 'cache' || active.id === 'server' || active.id === 'pool'" :key="active.id" :kind="active.id" :request="request" />
         <Audit v-else-if="active.id === 'logins' || active.id === 'operations'"
           :key="active.id" :category="active.id" :can-export="!!active.write" :request="request" />
         <Organization v-else-if="['roles','menus','departments','jobs'].includes(active.id)" :key="active.id"
@@ -358,8 +364,10 @@ const metrics = computed(() => {
         <SupportChat v-else-if="active.id === 'support-chat'" :key="active.id" :request="request" />
         <Messages v-else-if="active.id === 'messages'" :key="active.id" :request="request" @changed="$emit('refresh')" />
         <Notices v-else-if="active.id === 'notices'" :key="active.id" :request="request" :can-edit="!!active.write" />
-        <Profile v-else-if="active.id === 'session'" :key="active.id" :request="request" :username="username" @changed="$emit('refresh')" />
+        <Profile v-else-if="active.id === 'session'" :key="active.id" :request="request" :username="username" @changed="$emit('refresh')" @logout="$emit('logout')" />
         <OnlineUsers v-else-if="active.id === 'online'" :key="active.id" :request="request" />
+        <Jobs v-else-if="active.id === 'tasks'" :key="active.id" :request="request" :can-edit="!!active.write" />
+        <Alerts v-else-if="active.id === 'alerts'" :key="active.id" :request="request" :can-edit="!!active.write" />
         <ApiDoc v-else-if="active.id === 'api'" />
         <section v-else-if="active.planned" class="panel planned">
           <span class="tile"><component :is="active.icon" /></span>
