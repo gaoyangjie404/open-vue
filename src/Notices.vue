@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox, ElPagination } from 'element-plus'
+import { ElDialog, ElMessage, ElMessageBox, ElPagination } from 'element-plus'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 
 type Option = { code: string; name: string }

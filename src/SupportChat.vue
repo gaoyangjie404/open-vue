@@ -92,7 +92,7 @@ onUnmounted(cleanup)
 <template>
   <section class="panel support-page">
     <div class="between heading">
-      <h1><ChatDotRound /> 人工客服</h1>
+      <h2><ChatDotRound /> 人工客服</h2>
       <div class="actions"><button class="refresh" @click="activeId ? openConversation(activeId) : loadQueue()"><Refresh />刷新</button><button v-if="activeId" class="refresh" @click="back">返回智能问答</button></div>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
@@ -121,17 +121,20 @@ onUnmounted(cleanup)
 
 <style scoped>
 .support-page { min-height: min(72vh,760px); display:flex; flex-direction:column; gap:14px; }
-.heading h1 { display:flex; align-items:center; gap:10px; }
-.session-state,.queue-title { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:12px; background:var(--glass-bg); }
+.heading h2 { display:flex; align-items:center; gap:10px; }
+.session-state,.queue-title { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:12px; background:var(--surface-subtle); }
 .messages { flex:1; min-height:260px; max-height:55vh; overflow:auto; padding:8px; }
-.message { margin:10px 0; max-width:78%; border-radius:14px; padding:10px 14px; background:var(--glass-bg); white-space:pre-wrap; overflow-wrap:anywhere; }
-.message.customer { margin-left:auto; background:#d7f0e9; }
+.message { margin:10px 0; max-width:78%; border-radius:var(--radius-card); padding:10px 14px; background:var(--surface-subtle); white-space:pre-wrap; overflow-wrap:anywhere; }
+.message.customer { margin-left:auto; background:var(--primary-soft); }
 .message small { display:flex; align-items:center; gap:5px; margin-bottom:5px; }
 .message small svg { width:14px; height:14px; }
-.composer { display:flex; gap:8px; border-top:1px solid var(--glass-border); padding-top:12px; }
-.composer input { flex:1; min-width:0; }
-.send { padding:8px 16px; border-radius:10px; background:var(--accent); color:white; }
-.queue-item { display:flex; width:100%; justify-content:space-between; text-align:left; padding:14px; border-bottom:1px solid var(--glass-border); }
+.composer { display:flex; gap:8px; border-top:1px solid var(--line); padding-top:12px; }
+.composer input { flex:1; min-width:0; padding:9px 12px; border:1px solid var(--border-strong); border-radius:var(--radius-control); background:var(--surface); color:var(--ink); }
+.send { padding:8px 16px; border-radius:var(--radius-control); background:var(--green); color:white; }
+.queue-item { display:flex; width:100%; justify-content:space-between; text-align:left; padding:14px; border-bottom:1px solid var(--line); }
+.queue-item:hover { background:var(--surface-subtle); }
 .queue-item span { display:grid; gap:3px; }.queue-item strong { font-size:14px; }
-.empty { color:var(--text-2); text-align:center; padding:34px; }.error { color:#a52a2a; }
+.empty { color:var(--muted); text-align:center; padding:34px; }.error { color:var(--danger); }
+
+@media(max-width:600px) { .queue-item { gap:12px; flex-wrap:wrap; } .queue-item span { min-width:0; overflow-wrap:anywhere; } .message { max-width:92%; } .heading h2 { font-size:16px; } }
 </style>

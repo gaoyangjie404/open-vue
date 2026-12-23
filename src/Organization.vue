@@ -198,31 +198,34 @@ reload()
 
 <style scoped>
 .toolbar,.summary,.ops,.footer,.finder,.grant div { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
-.finder,select,input:not([type=checkbox]),textarea,.primary { border:1px solid #c9dedf; padding:9px 14px; background:#ffffffb8; border-radius:20px; color:var(--ink); font:inherit; min-width:0 }
+.finder,select,input:not([type=checkbox]),textarea,.primary { border:1px solid var(--border-strong); padding:9px 14px; background:var(--surface); border-radius:var(--radius-control); color:var(--ink); font:inherit; min-width:0 }
 .finder { flex-wrap:nowrap }
 .finder input { border:0; background:none; padding:0; width:190px }
 .push { margin-left:auto }
 .primary { color:white; background:var(--green) }
 .summary { justify-content:space-between; border-top:1px solid var(--line); padding:20px 0 12px; margin-top:18px }
 .grid { display:grid; grid-template-columns:1.2fr 1.2fr .65fr .45fr .5fr minmax(176px,1fr); padding:15px 12px; gap:10px; align-items:center; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
-.head { background:#ffffff87; border-radius:16px 16px 0 0 }
+.head { background:var(--surface-subtle); border-radius:var(--radius-control) var(--radius-control) 0 0 }
+.grid:not(.head):hover { background:var(--surface-subtle) }
 .name,.ops,.grant button { color:var(--green); font-size:13px }
 .name { font-size:15px; font-weight:600; text-align:left }
 small { display:block; font-size:12px }
-.danger,.off { color:#a02e28 }
-.off { background:#ffece5 }
+.danger { color:var(--danger) }
+.off { color:var(--muted) }
+.off { background:var(--surface-hover) }
 .fields { display:grid; gap:14px; min-width:0; border:0; padding:4px; margin:0; max-height:65vh; overflow:auto }
 .fields label { display:grid; gap:6px; min-width:0 }
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px }
-.grant { display:flex; flex-wrap:wrap; gap:8px 16px; padding:12px; background:#eef7f6; border-radius:15px }
+.grant { display:flex; flex-wrap:wrap; gap:8px 16px; padding:12px; background:var(--surface-subtle); border-radius:15px }
 .grant button { width:100% }
 .grant label { display:flex; align-items:center }
 .grant input { accent-color:var(--green) }
 .footer { justify-content:flex-end; margin-top:16px }
-.destructive { background:#b23027 }
+.destructive { background:var(--danger) }
+.destructive:hover { background:#8f1c13; color:white }
 textarea { resize:vertical; border-radius:12px }
 @media(max-width:1080px) {
-  .grid { grid-template-columns:1fr 1fr; background:#ffffff87; border-radius:16px; margin-top:10px }
+  .grid { grid-template-columns:1fr 1fr; background:var(--surface-subtle); border-radius:var(--radius-card); margin-top:10px }
   .head { display:none }
   .ops { grid-column:1/-1; border-top:1px solid var(--line); padding-top:10px }
   .sort::before { content:'排序 · ' }

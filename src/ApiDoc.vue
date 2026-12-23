@@ -73,7 +73,10 @@ function toggle(key: string) {
 
 <style scoped>
 .swagger-page {
-  height: 100%;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -86,16 +89,16 @@ function toggle(key: string) {
   width: 100%;
   max-width: 420px;
   padding: 9px 14px;
-  border: 1px solid #ffffffba;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #ffffffad;
+  background: var(--surface);
   font: inherit;
   font-size: 13px;
   color: var(--ink);
   outline: none;
 }
 .swagger-search:focus { border-color: var(--green); }
-.swagger-search::placeholder { color: #6b8593; }
+.swagger-search::placeholder { color: var(--muted); }
 .swagger-body {
   flex: 1;
   overflow-y: auto;
@@ -112,17 +115,17 @@ function toggle(key: string) {
   padding: 10px 14px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: #ffffff82;
+  background: var(--surface);
   font-size: 14px;
   color: var(--ink);
   text-align: left;
 }
-.swagger-group-header:hover { background: #ffffffad; }
+.swagger-group-header:hover { background: var(--surface); }
 .swagger-tag {
   font-size: 11px;
   font-weight: 700;
   color: var(--green);
-  background: #e5f6ef;
+  background: var(--primary-soft);
   padding: 3px 10px;
   border-radius: 6px;
   text-transform: uppercase;
@@ -133,7 +136,7 @@ function toggle(key: string) {
 .swagger-count {
   font-size: 12px;
   color: var(--muted);
-  background: #e8ebeb;
+  background: var(--surface-hover);
   padding: 2px 8px;
   border-radius: 6px;
 }
@@ -150,9 +153,9 @@ function toggle(key: string) {
   gap: 6px;
 }
 .swagger-item {
-  border: 1px solid #ffffffad;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #ffffff65;
+  background: var(--surface);
   overflow: hidden;
 }
 .swagger-item-header {
@@ -171,7 +174,7 @@ function toggle(key: string) {
 }
 .swagger-method.get { color: #1a7f37; background: #dafbe1; }
 .swagger-method.post { color: #8250df; background: #fbe5ff; }
-.swagger-method.put { color: #9a6700; background: #fff8c5; }
+.swagger-method.put { color: var(--warning); background: var(--warning-soft); }
 .swagger-method.delete { color: #cf222e; background: #ffebe9; }
 .swagger-path {
   font-size: 13px;
@@ -203,6 +206,8 @@ function toggle(key: string) {
   line-height: 1.5;
 }
 @media (max-width: 600px) {
+  .swagger-page { padding: 16px; }
+  .swagger-group-header { flex-wrap: wrap; }
   .swagger-item-body { padding-left: 14px; }
   .swagger-search { max-width: 100%; }
 }

@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElDialog, ElMessage, ElPagination } from 'element-plus'
-import { ArrowDown, ArrowRight, SwitchButton, Refresh, Fold, Expand, Search, User, Lock, UserFilled, Bell, Check, House, Calendar, Connection, Notebook } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, SwitchButton, Refresh, Fold, Expand, Search, User, Lock, UserFilled, Bell, Check, House, Calendar, Connection, Notebook, Close } from '@element-plus/icons-vue'
 import Organization from './Organization.vue'
 import { groups as defaults, pages, shortcuts as quick, type Access, type Page } from './navigation'
 import Directory from './Directory.vue'
 import Users from './Users.vue'
 import Audit from './Audit.vue'
 import Tenants from './Tenants.vue'
+import CurrentTenant from './CurrentTenant.vue'
 import Monitor from './Monitor.vue'
 import AiChat from './AiChat.vue'
 import Notices from './Notices.vue'
 import Messages from './Messages.vue'
 import SupportChat from './SupportChat.vue'
 import ApiDoc from './ApiDoc.vue'
+import Profile from './Profile.vue'
+import OnlineUsers from './OnlineUsers.vue'
 
 const props = defineProps<{
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
@@ -58,6 +61,28 @@ const find = (id: string) => navigation.value.find(p => p.id === id)
 const home = computed(() => find('dashboard'))
 const landing = computed(() => home.value || navigation.value.find(p => p.id !== 'session') || find('session')!)
 const active = computed<Page>(() => find(hash.value.slice(2).split('?')[0]) ?? landing.value)
+const descriptions: Record<string, string> = {
+  dashboard: '掌握团队、服务与日常运营的最新状态。',
+  users: '管理成员资料、角色与账号状态。',
+  tenants: '查看租户与成员概况，管理你的服务范围。',
+  tenant: '查看当前工作空间的租户信息。',
+  roles: '配置角色与菜单权限，明确成员的访问范围。',
+  menus: '管理菜单结构、展示顺序与访问入口。',
+  departments: '维护部门结构与成员归属。',
+  jobs: '维护岗位信息与组织配置。',
+  logins: '查询登录记录，关注账号访问与异常情况。',
+  operations: '检索操作记录，追踪关键业务变更。',
+  services: '查看应用运行状态与基础服务健康情况。',
+  cache: '查看缓存用量、命中率与运行指标。',
+  'ai-chat': '连接知识与问题，让每一次解答更高效。',
+  'support-chat': '接待咨询、恢复会话，及时回应用户。',
+  notices: '发布通知与预警，让信息送达合适的成员。',
+  messages: '集中查看通知、预警与未读消息。',
+  session: '查看个人信息、修改昵称和密码。',
+  online: '查看当前在线的成员会话，必要时可强制下线。',
+  api: '浏览接口说明与调用要求。'
+}
+const pageDescription = computed(() => descriptions[active.value.id] || '')
 const userQuery = computed(() => hash.value.split('?')[1] || '')
 const section = computed(() => groups.value.find(g => g.pages.includes(active.value)))
 const shortcuts = computed(() => navigation.value.filter(p => quick.some(q => q.id === p.id)))
@@ -210,11 +235,14 @@ const metrics = computed(() => {
 <template>
   <div class="shell" :class="{ drawer, compact }">
     <button v-if="drawer" class="veil" aria-label="关闭菜单" @click="closeMenu"></button>
-    <aside>
-      <a class="brand" :href="'#/' + landing.id" @click="closeMenu"><i></i>Origin</a>
+    <aside class="sidebar" aria-label="主导航">
+      <div class="sidebar-brand">
+        <a class="brand" :href="'#/' + landing.id" @click="closeMenu"><i aria-hidden="true"></i>Origin</a>
+        <button class="mobile" aria-label="关闭菜单" @click="closeMenu"><Close /></button>
+      </div>
       <label class="find"><Search /><input v-model="search" type="search" placeholder="搜索菜单" aria-label="搜索菜单"></label>
       <nav>
-        <a v-if="home && ('首页' + home.title).includes(search.trim())" href="#/dashboard" :class="{ selected: active === home }" @click="closeMenu">
+        <a v-if="home && ('首页' + home.title).includes(search.trim())" href="#/dashboard" :class="{ selected: active === home }" :aria-current="active === home ? 'page' : undefined" @click="closeMenu">
           <component :is="home.icon" />{{ home.title }}
         </a>
         <div v-for="group in visible" :key="group.title">
@@ -223,26 +251,27 @@ const metrics = computed(() => {
             <component :is="search || expanded.includes(group.title) ? ArrowDown : ArrowRight" class="chevron" />
           </button>
           <div v-if="search || expanded.includes(group.title)" class="children">
-            <a v-for="p in group.pages" :key="p.id" :href="'#/' + p.id" :class="{ selected: active === p }" @click="closeMenu">
-              {{ p.title }}<small v-if="p.planned">待接入</small>
+            <a v-for="p in group.pages" :key="p.id" :href="'#/' + p.id" :class="{ selected: active === p }" :aria-current="active === p ? 'page' : undefined" @click="closeMenu">
+              <component :is="p.icon" />{{ p.title }}<small v-if="p.planned">待接入</small>
             </a>
           </div>
         </div>
         <p v-if="!visible.length && !(home && ('首页' + home.title).includes(search.trim()))">未找到菜单</p>
       </nav>
+      <div class="sidebar-footer"><small>当前工作空间</small><b>{{ tenant }}</b></div>
     </aside>
     <div class="workspace">
       <header>
         <button class="desktop" aria-label="展开或收起菜单" @click="compact = !compact"><component :is="compact ? Expand : Fold" /></button>
-        <button class="mobile" aria-label="打开菜单" @click="drawer = true"><Expand /></button>
-        <span class="crumb">{{ section?.title || '首页' }} <ArrowRight /></span>{{ active.title }}
+        <button class="mobile" aria-label="打开菜单" :aria-expanded="drawer" @click="drawer = true"><Expand /></button>
+        <div class="breadcrumb"><span class="crumb">{{ section?.title || '首页' }} <ArrowRight /></span><span class="current-page">{{ active.title }}</span></div>
         <button class="bell-button" aria-label="查看通知" :aria-expanded="inboxOpen" @click="openInbox"><Bell /><span v-if="unreadCount" class="unread-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span></button>
-        <a class="profile" href="#/session"><span class="avatar">{{ username[0].toUpperCase() }}</span>{{ username }}</a>
-        <button :disabled="busy" @click="$emit('logout')"><SwitchButton />退出登录</button>
+        <a class="profile" href="#/session"><span class="avatar">{{ username[0].toUpperCase() }}</span><span class="profile-name">{{ username }}</span></a>
+        <button class="logout-button" aria-label="退出登录" :disabled="busy" @click="$emit('logout')"><SwitchButton /><span>退出登录</span></button>
       </header>
       <main class="content">
         <div class="between heading">
-          <h1>{{ active.title }}</h1>
+          <div><h1>{{ active.title }}</h1><p v-if="pageDescription" class="page-description">{{ pageDescription }}</p></div>
           <div class="actions" v-show="needsUsers && active.id !== 'ai-chat'">
             <small v-if="updated">更新于 {{ updated }}</small>
             <button class="refresh" :disabled="busy" @click="$emit('refresh')"><Refresh />{{ busy ? '加载中' : '刷新' }}</button>
@@ -317,7 +346,8 @@ const metrics = computed(() => {
           <p>当前租户 · {{ tenant }}</p><div class="shortcuts"><a v-for="p in navigation.filter(p => p !== home)" :key="p.id" :href="'#/' + p.id"><span class="tile"><component :is="p.icon" /></span>{{ p.title }}</a></div>
         </section>
         <Users v-else-if="active.id === 'users'" :key="userQuery" :query="userQuery" :can-edit="access.admin" :request="request" @changed="$emit('refresh')" />
-        <Tenants v-else-if="active.id === 'tenants'" :request="request" :can-create="access.admin && access.tenantManager" />
+        <CurrentTenant v-else-if="active.id === 'tenant'" :key="active.id" :request="request" :username="username" @changed="$emit('refresh')" />
+        <Tenants v-else-if="active.id === 'tenants'" :request="request" :can-create="access.admin && access.tenantManager" @changed="$emit('refresh')" />
         <Monitor v-else-if="active.id === 'services' || active.id === 'cache'" :key="active.id" :kind="active.id" :request="request" />
         <Audit v-else-if="active.id === 'logins' || active.id === 'operations'"
           :key="active.id" :category="active.id" :can-export="!!active.write" :request="request" />
@@ -328,6 +358,8 @@ const metrics = computed(() => {
         <SupportChat v-else-if="active.id === 'support-chat'" :key="active.id" :request="request" />
         <Messages v-else-if="active.id === 'messages'" :key="active.id" :request="request" @changed="$emit('refresh')" />
         <Notices v-else-if="active.id === 'notices'" :key="active.id" :request="request" :can-edit="!!active.write" />
+        <Profile v-else-if="active.id === 'session'" :key="active.id" :request="request" :username="username" @changed="$emit('refresh')" />
+        <OnlineUsers v-else-if="active.id === 'online'" :key="active.id" :request="request" />
         <ApiDoc v-else-if="active.id === 'api'" />
         <section v-else-if="active.planned" class="panel planned">
           <span class="tile"><component :is="active.icon" /></span>
@@ -341,7 +373,6 @@ const metrics = computed(() => {
           <div v-if="active.id === 'session'" class="line">会话存储<b>当前标签页内，关闭标签页后需重新登录</b></div>
           <div class="line">角色 / 部门 / 岗位<b>{{ access.role }} / {{ access.department || '未分配' }} / {{ access.job || '未分配' }}</b></div>
           <p v-if="active.remark" style="white-space:pre-wrap;overflow-wrap:anywhere">{{ active.remark }}</p>
-          <div v-if="active.id === 'tenant' && find('users')" class="line">租户成员<a href="#/users">查看用户目录</a></div>
         </section>
       </main>
     </div>

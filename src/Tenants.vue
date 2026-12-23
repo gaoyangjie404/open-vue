@@ -3,12 +3,16 @@ import { ref } from 'vue'
 import { ElPagination, ElDialog, ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search, User, UserFilled, Plus } from '@element-plus/icons-vue'
 
-type Tenant = { id: string; name: string; userCount: number; enabledUserCount: number; current: boolean; managed: boolean }
+type Tenant = {
+  id: string; name: string; userCount: number; enabledUserCount: number; current: boolean; managed: boolean
+  canUpdate?: boolean; canDelete?: boolean
+}
 const props = defineProps<{
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
   canCreate: boolean
 }>()
 const emit = defineEmits(['changed'])
+const createdId = ref('')
 const rows = ref<Tenant[]>([])
 const keyword = ref('')
 const total = ref(0)
@@ -19,6 +23,11 @@ const showCreate = ref(false)
 const creating = ref(false)
 const form = ref({ tenantId: '', tenantName: '' })
 const formError = ref('')
+const editing = ref<Tenant>()
+const editName = ref('')
+const showEdit = ref(false)
+const saving = ref(false)
+const removing = ref('')
 
 async function reload(next = 1) {
   if (busy.value) return
@@ -65,6 +74,7 @@ async function submitCreate() {
     await props.request('system/tenants', { tenantId: form.value.tenantId.trim(), tenantName: form.value.tenantName.trim() })
     ElMessage.success('租户创建成功')
     showCreate.value = false
+    createdId.value = form.value.tenantId.trim()
     await reload(1)
     emit('changed')
   } catch (e) {
@@ -72,6 +82,49 @@ async function submitCreate() {
   } finally {
     creating.value = false
   }
+}
+
+function openEdit(t: Tenant) {
+  editing.value = t
+  editName.value = t.name
+  formError.value = ''
+  showEdit.value = true
+}
+
+async function submitEdit() {
+  if (saving.value || !editing.value) return
+  const value = editName.value.trim()
+  if (!value || value.length > 80) { formError.value = '租户名称不能为空且不超过 80 字符'; return }
+  saving.value = true
+  formError.value = ''
+  try {
+    await props.request(`system/tenants/${encodeURIComponent(editing.value.id)}`, { tenantName: value }, false, 'PUT')
+    showEdit.value = false
+    ElMessage.success('租户名称已更新')
+    await reload(page.value)
+    emit('changed')
+  } catch (e) {
+    formError.value = e instanceof Error ? e.message : '保存失败'
+  } finally { saving.value = false }
+}
+
+async function remove(t: Tenant) {
+  if (removing.value) return
+  try {
+    await ElMessageBox.confirm(
+      `确认删除租户「${t.name}」？该租户没有账号时才能删除，删除后其角色、菜单、部门和岗位配置一并清除，无法恢复。`,
+      '删除租户', { type: 'warning', confirmButtonText: '确认删除' })
+  } catch { return }
+  removing.value = t.id
+  try {
+    await props.request(`system/tenants/${encodeURIComponent(t.id)}`, undefined, false, 'DELETE')
+    ElMessage.success('租户已删除')
+    if (createdId.value === t.id) createdId.value = ''
+    await reload(rows.value.length === 1 ? Math.max(1, page.value - 1) : page.value)
+    emit('changed')
+  } catch (e) {
+    ElMessage.error(e instanceof Error ? e.message : '删除失败')
+  } finally { removing.value = '' }
 }
 
 reload()
@@ -123,14 +176,26 @@ reload()
             <div class="bar"><i :style="{ width: t.userCount ? (t.enabledUserCount / t.userCount * 100) + '%' : '0%' }"></i></div>
             <small>{{ t.userCount ? Math.round(t.enabledUserCount / t.userCount * 100) : 0 }}% 启用率</small>
           </div>
-          <a class="card-action" :href="'#/users?tenantId=' + encodeURIComponent(t.id)">查看用户目录 <Refresh /></a>
+          <div class="card-actions">
+            <a class="card-action" :href="'#/users?tenantId=' + encodeURIComponent(t.id)">查看用户目录</a>
+            <button v-if="t.canUpdate" class="pill" :disabled="!!removing" @click="openEdit(t)">编辑</button>
+            <button v-if="t.canDelete" class="pill danger" :disabled="!!removing" @click="remove(t)">
+              {{ removing === t.id ? '删除中…' : '删除' }}
+            </button>
+            <small v-else-if="t.managed && !t.current && t.userCount" class="card-note">有账号时不可删除</small>
+          </div>
         </article>
+    </div>
+
+    <div v-if="createdId" class="panel next-step">
+      <div><strong>租户已创建</strong><p>下一步为它创建首位管理员：在用户管理中选择该租户，新增用户并把角色设为管理员。</p></div>
+      <a class="pill" :href="'#/users?tenantId=' + encodeURIComponent(createdId)">去创建管理员</a>
     </div>
 
     <ElPagination v-if="total > 12" :current-page="page" :total="total" :disabled="busy" layout="prev, pager, next"
       :pager-count="5" @current-change="reload($event)" />
 
-    <ElDialog v-model="showCreate" title="新增租户" width="min(92vw, 460px)" append-to-body>
+    <ElDialog v-model="showCreate" title="新增租户" width="min(92vw, 460px)" append-to-body :close-on-click-modal="false">
       <div class="create-form">
         <label>
           租户代码
@@ -149,19 +214,31 @@ reload()
         <button class="pill" :disabled="creating" @click="submitCreate">{{ creating ? '创建中…' : '创建租户' }}</button>
       </template>
     </ElDialog>
+
+    <ElDialog v-model="showEdit" title="编辑租户" width="min(92vw, 460px)" append-to-body :close-on-click-modal="false">
+      <div class="create-form">
+        <label>租户代码<input :value="editing?.id" disabled /></label>
+        <label>租户名称<input v-model.trim="editName" maxlength="80" :disabled="saving" @keydown.enter.prevent="submitEdit" /></label>
+        <p v-if="formError" role="alert" class="form-error">{{ formError }}</p>
+      </div>
+      <template #footer>
+        <button class="cancel" :disabled="saving" @click="showEdit = false">取消</button>
+        <button class="pill" :disabled="saving" @click="submitEdit">{{ saving ? '保存中…' : '保存' }}</button>
+      </template>
+    </ElDialog>
   </section>
 </template>
 
 <style scoped>
 .tenant-search { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap }
-.tenant-search input { flex:1; min-width:180px; padding:9px 14px; border:1px solid #d0e5e8; border-radius:20px; color:var(--ink); background:#f9ffffcb; font:inherit }
-.tenant-search button { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border:1px solid #d0e5e8; border-radius:20px; color:var(--ink); background:#ffffffad; font:inherit; cursor:pointer }
+.tenant-search input { flex:1; min-width:180px; padding:9px 14px; border:1px solid var(--border-strong); border-radius:var(--radius-control); color:var(--ink); background:var(--surface); font:inherit }
+.tenant-search button { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border:1px solid var(--border-strong); border-radius:var(--radius-control); color:var(--ink); background:var(--surface); font:inherit; cursor:pointer }
 .tenant-search button:disabled { opacity:.55; cursor:wait }
 .tenant-search .pill { color:white; background:var(--green) }
-.tenant-search .pill.create { background:linear-gradient(165deg,#159b90,#006b69) }
+.tenant-search .pill.create { background:var(--green) }
 
 .tenant-stats { display:flex; gap:16px; margin-bottom:18px }
-.stat { display:flex; align-items:center; gap:8px; padding:12px 18px; border-radius:14px; background:#ffffff82; border:1px solid var(--line) }
+.stat { display:flex; align-items:center; gap:8px; padding:12px 18px; border-radius:var(--radius-card); background:var(--surface); border:1px solid var(--line) }
 .stat svg { width:20px; height:20px; color:var(--green) }
 .stat strong { font-size:20px; margin-right:4px }
 .stat small { color:var(--muted); font-size:13px }
@@ -169,17 +246,17 @@ reload()
 .tenant-state { padding:40px 0; text-align:center; color:var(--muted) }
 .tenant-state button { color:var(--green); font-weight:600; margin-left:8px }
 
-.tenant-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px }
-.tenant-card { padding:18px; border-radius:16px; border:1px solid #ffffffad; background:#ffffff75; transition:border-color .15s,box-shadow .15s; display:flex; flex-direction:column; gap:14px }
-.tenant-card:hover { border-color:var(--green); box-shadow:0 4px 16px #10436712 }
-.tenant-card.current { border-color:#57bbae; background:#e9faf6 }
+.tenant-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:14px }
+.tenant-card { padding:18px; border-radius:var(--radius-card); border:1px solid var(--line); background:var(--surface); transition:border-color .15s,box-shadow .15s; display:flex; flex-direction:column; gap:14px }
+.tenant-card:hover { border-color:var(--green); box-shadow:var(--shadow-sm) }
+.tenant-card.current { border-color:#57bbae; background:var(--primary-soft) }
 
 .card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px }
 .card-name strong { font-size:16px; display:block }
 .card-name small { color:var(--muted); font-size:12px; display:block; margin-top:2px }
-.badge { font-size:11px; padding:3px 10px; border-radius:10px; white-space:nowrap; flex-shrink:0; background:#edf3f3; color:var(--muted) }
-.badge.current { background:#dff4ed; color:#075f56 }
-.badge.managed { background:#e8f0ff; color:#3a5fbf }
+.badge { font-size:11px; padding:3px 10px; border-radius:var(--radius-control); white-space:nowrap; flex-shrink:0; background:var(--surface-hover); color:var(--muted) }
+.badge.current { background:var(--success-soft); color:var(--success) }
+.badge.managed { background:var(--info-soft); color:#3a5fbf }
 
 .card-metrics { display:flex; gap:16px }
 .metric { display:flex; flex-direction:column; align-items:center; gap:2px }
@@ -189,22 +266,28 @@ reload()
 .metric small { color:var(--muted); font-size:11px }
 
 .card-enable-bar { display:flex; align-items:center; gap:10px }
-.bar { flex:1; height:6px; border-radius:4px; background:#dbe9e8; overflow:hidden }
-.bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#19a47f,#63c892); transition:width .25s }
+.bar { flex:1; height:6px; border-radius:4px; background:var(--line); overflow:hidden }
+.bar i { display:block; height:100%; border-radius:inherit; background:var(--green); transition:width .25s }
 .card-enable-bar small { color:var(--muted); font-size:11px; white-space:nowrap }
 
 .card-action { display:flex; align-items:center; gap:6px; color:var(--green); font-size:13px; font-weight:600; margin-top:auto }
 .card-action svg { width:14px; height:14px }
+.card-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:auto }
+.card-actions .pill { padding:6px 12px; font-size:13px }
+.pill.danger { color:var(--danger); background:var(--danger-soft) }
+.card-note { color:var(--muted); font-size:12px; }
+.next-step { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:16px; }
+.next-step p { margin:4px 0 0; color:var(--muted); }
 
 .el-pagination { margin-top:20px; justify-content:center; display:flex }
 
 .create-form { display:grid; gap:16px }
-.create-form label { display:grid; gap:6px; font-size:13px; color:#304d59; font-weight:500 }
-.create-form input { padding:10px 14px; border:1px solid #ffffffba; border-radius:12px; background:#ffffffad; font:inherit; color:var(--ink); outline:none }
+.create-form label { display:grid; gap:6px; font-size:13px; color:#475569; font-weight:500 }
+.create-form input { padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); font:inherit; color:var(--ink); outline:none }
 .create-form input:focus { border-color:var(--green) }
 .create-form small { color:var(--muted); font-size:11px }
-.form-error { color:#a42d28; font-size:13px; margin:0 }
-.create-form .cancel { padding:9px 20px; border-radius:12px; border:1px solid var(--line); background:#ffffff82 }
+.form-error { color:var(--danger); font-size:13px; margin:0 }
+.cancel { padding:9px 20px; border-radius:12px; border:1px solid var(--line); background:var(--surface) }
 
 @media(max-width:600px) {
   .tenant-stats { flex-wrap:wrap; gap:10px }

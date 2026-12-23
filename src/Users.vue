@@ -177,8 +177,10 @@ reload()
         <select v-model="filters.enabled" aria-label="筛选状态" @change="reload()">
           <option value="">全部状态</option><option value="true">启用</option><option value="false">停用</option>
         </select>
-        <button class="pill" type="submit"><Search />查询</button>
-        <button type="button" @click="resetFilters(); reload()">重置</button>
+        <div class="search-actions">
+          <button class="pill primary" type="submit"><Search />查询</button>
+          <button class="pill" type="button" @click="resetFilters(); reload()">重置</button>
+        </div>
       </fieldset>
     </form>
     <div class="between tools">
@@ -268,19 +270,23 @@ reload()
 <style scoped>
 fieldset { padding:0; border:none; margin:0; min-width:0 }
 .search-row,.ops,.footer { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
-input:not([type=checkbox]),select,.pill { font:inherit; color:var(--ink); border-radius:20px; border:1px solid #d0e5e8; background:#f9ffffcb; min-width:0; padding:9px 13px }
-.search-row select { max-width:190px }
-.search-row input { flex:1; min-width:160px }
+.search-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) }
+.search-actions { display:flex; gap:10px; align-items:center }
+input:not([type=checkbox]),select,.pill { font:inherit; color:var(--ink); border-radius:var(--radius-control); border:1px solid var(--border-strong); background:var(--surface); min-width:0; padding:9px 13px }
+.search-row select { width:100% }
+.search-row input { grid-column:span 2; width:100%; min-width:0 }
 .pill.primary { color:white; background:var(--green); padding:9px 17px }
 .tools { border-top:1px solid var(--line); margin:20px 0 14px; padding-top:17px; flex-wrap:wrap }
 .tools b { margin-right:auto; font-size:16px }
-.user-row { display:grid; grid-template-columns:1.45fr .8fr 1fr 70px 62px minmax(205px,1.6fr); gap:10px; align-items:center; padding:16px 12px; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
-.labels { background:#ffffff85; border-radius:14px 14px 0 0; color:#37545f; padding-block:12px }
+.user-row { display:grid; grid-template-columns:minmax(110px,1.3fr) minmax(70px,.8fr) minmax(110px,1fr) minmax(80px,.8fr) 60px minmax(200px,1.7fr); gap:10px; align-items:center; padding:16px 12px; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.labels { background:var(--surface-subtle); border-radius:var(--radius-control) var(--radius-control) 0 0; color:#475569; padding-block:12px }
 .user-row small { display:block; font-size:12px }
+.user-row:not(.labels):hover { background:var(--surface-subtle) }
 .ops,.name { color:var(--green); font-size:13px }
 .name { font-size:15px; font-weight:600; text-align:left }
-.danger,.off,.user-form strong { color:#af3428 }
-.off { background:#ffece6 }
+.danger,.user-form strong { color:var(--danger) }
+.off { color:var(--muted) }
+.off { background:var(--surface-hover) }
 .user-form fieldset,.user-form label { display:grid; gap:8px }
 .user-form fieldset { gap:15px; max-height:72vh; overflow:auto; padding:3px; overflow-wrap:anywhere }
 .user-form label { min-width:0 }
@@ -289,9 +295,13 @@ input:not([type=checkbox]),select,.pill { font:inherit; color:var(--ink); border
 .user-form .el-input { height:40px }
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:15px }
 .footer { justify-content:flex-end; gap:20px }
-.pill.destructive { background:#a9352a }
+.pill.destructive { background:var(--danger) }
+@media(min-width:601px) and (max-width:1200px) {
+  .search-row { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .search-actions { grid-column:span 2 }
+}
 @media(max-width:1100px) {
-  .user-row { grid-template-columns:1fr 1fr; background:#ffffff8c; border-radius:16px; padding:15px; margin:10px 0 }
+  .user-row { grid-template-columns:1fr 1fr; background:var(--surface); border-radius:var(--radius-card); padding:15px; margin:10px 0; border:1px solid var(--line) }
   .labels { display:none }
   .ops { grid-column:1/-1; border-top:1px solid var(--line); padding-top:12px }
   .user-row>span:nth-child(5) { grid-row:1; grid-column:2; text-align:right }
@@ -299,7 +309,11 @@ input:not([type=checkbox]),select,.pill { font:inherit; color:var(--ink); border
   .user-row>span:nth-child(3)::before { content:'租户 · ' }
 }
 @media(max-width:600px) {
+  .pair { grid-template-columns:1fr }
+  .search-row input { min-width:0 }
+  .search-row select { width:100%; max-width:none }
   .search-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .search-actions { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr }
   .search-row input,.search-row select:first-child { grid-column:1/-1; max-width:none }
   .search-row button { justify-content:center }
   .tools b { font-size:14px }

@@ -165,12 +165,14 @@ onMounted(() => {
   </main>
   <main v-else class="login">
     <form @submit.prevent="run('login')">
-      <div class="brand"><i></i>Origin</div>
+      <div class="brand"><i aria-hidden="true"></i>Origin</div>
       <h1>登录工作空间</h1>
+      <p class="login-description">欢迎回来，登录后继续管理你的工作空间。</p>
       <label>租户代码<ElInput v-model="form.tenant" required /></label>
       <label>用户名<ElInput v-model="form.username" autocomplete="username" required /></label>
       <label>密码<ElInput v-model="form.password" type="password" autocomplete="current-password" show-password required /></label>
       <ElButton type="primary" native-type="submit" :loading="busy">登录</ElButton>
+      <small class="login-footer">Origin · 管理控制台</small>
     </form>
   </main>
 </template>

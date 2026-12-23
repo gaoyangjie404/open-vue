@@ -45,14 +45,14 @@ const adminRatio = computed(() => props.users.length ? Math.round(admins.value /
 
 <style scoped>
 .stat-strip { display:flex; gap:12px; margin:16px 0; flex-wrap:wrap }
-.stat-chip { display:flex; align-items:center; gap:10px; padding:10px 16px; border-radius:12px; background:#ffffff82; border:1px solid var(--line); flex:1; min-width:120px }
+.stat-chip { display:flex; align-items:center; gap:10px; padding:10px 16px; border-radius:12px; background:var(--surface); border:1px solid var(--line); flex:1; min-width:120px }
 .stat-chip svg { width:20px; height:20px; color:var(--green); flex-shrink:0 }
 .stat-chip strong { font-size:20px; display:block; line-height:1.2 }
 .stat-chip small { color:var(--muted); font-size:12px }
 .stat-chip.ratio { justify-content:center; flex-direction:column; gap:6px; padding:10px }
-.ring-mini { width:48px; height:48px; border-radius:50%; background:conic-gradient(var(--green) var(--r),#dbe9e8 0); display:grid; place-items:center }
-.ring-mini span { width:36px; height:36px; border-radius:50%; background:#f5fbfd; display:grid; place-items:center; font-size:11px; font-weight:700; color:var(--ink) }
-.tag.admin { color:#075f56; background:#dff4ed }
+.ring-mini { width:48px; height:48px; border-radius:50%; background:conic-gradient(var(--green) var(--r),var(--line) 0); display:grid; place-items:center }
+.ring-mini span { width:36px; height:36px; border-radius:50%; background:var(--surface); display:grid; place-items:center; font-size:11px; font-weight:700; color:var(--ink) }
+.tag.admin { color:var(--success); background:var(--success-soft) }
 
 @media(max-width:600px) {
   .stat-strip { gap:8px }
