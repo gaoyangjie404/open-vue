@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ElPagination, ElDialog, ElMessage } from 'element-plus'
-import { Refresh, Search, User, UserFilled } from '@element-plus/icons-vue'
+import { Refresh, Search, User, UserFilled, Plus } from '@element-plus/icons-vue'
 
 type Tenant = {
   id: string; name: string; userCount: number; enabledUserCount: number; current: boolean; managed: boolean
@@ -9,6 +9,7 @@ type Tenant = {
 }
 const props = defineProps<{
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
+  canEdit?: boolean
 }>()
 const emit = defineEmits(['changed'])
 const rows = ref<Tenant[]>([])
@@ -22,6 +23,10 @@ const editName = ref('')
 const showEdit = ref(false)
 const saving = ref(false)
 const formError = ref('')
+const showCreate = ref(false)
+const createId = ref('')
+const createName = ref('')
+const creating = ref(false)
 
 async function reload(next = 1) {
   if (busy.value) return
@@ -70,6 +75,32 @@ async function submitEdit() {
   } finally { saving.value = false }
 }
 
+function openCreate() {
+  createId.value = ''
+  createName.value = ''
+  formError.value = ''
+  showCreate.value = true
+}
+
+async function submitCreate() {
+  if (creating.value) return
+  const id = createId.value.trim()
+  const name = createName.value.trim()
+  if (!id || !id.match(/^[a-z][a-z0-9_-]{1,39}$/)) { formError.value = '租户代码须为小写字母开头，2-40 位，仅含小写字母、数字、下划线和短横线'; return }
+  if (!name || name.length > 80) { formError.value = '租户名称不能为空且不超过 80 字符'; return }
+  creating.value = true
+  formError.value = ''
+  try {
+    await props.request('system/tenants', { tenantId: id, tenantName: name }, false, 'POST')
+    showCreate.value = false
+    ElMessage.success('租户创建成功')
+    await reload(1)
+    emit('changed')
+  } catch (e) {
+    formError.value = e instanceof Error ? e.message : '创建失败'
+  } finally { creating.value = false }
+}
+
 reload()
 </script>
 
@@ -79,6 +110,7 @@ reload()
       <input v-model.trim="keyword" maxlength="80" placeholder="搜索租户名称或代码" aria-label="搜索租户名称或代码" :disabled="busy">
       <button class="pill" type="submit" :disabled="busy"><Search />查询</button>
       <button type="button" :disabled="busy" @click="keyword = ''; reload()"><Refresh />重置</button>
+      <button v-if="canEdit" class="pill primary" type="button" :disabled="busy" @click="openCreate"><Plus />新增租户</button>
     </form>
 
     <div v-if="rows.length" class="tenant-stats">
@@ -139,6 +171,19 @@ reload()
         <button class="pill" :disabled="saving" @click="submitEdit">{{ saving ? '保存中…' : '保存' }}</button>
       </template>
     </ElDialog>
+
+    <ElDialog v-model="showCreate" title="新增租户" width="min(92vw, 460px)" append-to-body :close-on-click-modal="false">
+      <div class="create-form">
+        <label>租户代码<input v-model.trim="createId" maxlength="40" :disabled="creating" placeholder="如 acme-corp" @keydown.enter.prevent="submitCreate" /></label>
+        <small>小写字母开头，2-40 位，仅含小写字母、数字、下划线和短横线</small>
+        <label>租户名称<input v-model.trim="createName" maxlength="80" :disabled="creating" @keydown.enter.prevent="submitCreate" /></label>
+        <p v-if="formError" role="alert" class="form-error">{{ formError }}</p>
+      </div>
+      <template #footer>
+        <button class="cancel" :disabled="creating" @click="showCreate = false">取消</button>
+        <button class="pill" :disabled="creating" @click="submitCreate">{{ creating ? '创建中…' : '创建' }}</button>
+      </template>
+    </ElDialog>
   </section>
 </template>
 
@@ -147,6 +192,7 @@ reload()
 .tenant-search input { flex:1; min-width:180px; padding:9px 14px; border:1px solid var(--border-strong); border-radius:var(--radius-control); color:var(--ink); background:var(--surface); font:inherit }
 .tenant-search button { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border:1px solid var(--border-strong); border-radius:var(--radius-control); color:var(--ink); background:var(--surface); font:inherit; cursor:pointer }
 .tenant-search button:disabled { opacity:.55; cursor:wait }
+.tenant-search .pill.primary { color:white; background:var(--green); border-color:var(--green) }
 
 .tenant-stats { display:flex; gap:16px; margin-bottom:18px }
 .stat { display:flex; align-items:center; gap:8px; padding:12px 18px; border-radius:var(--radius-card); background:var(--surface); border:1px solid var(--line) }

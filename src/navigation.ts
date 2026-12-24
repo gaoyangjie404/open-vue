@@ -1,6 +1,6 @@
 import { Grid, User, Lock, Menu, OfficeBuilding, Postcard, Setting, Bell,
   Notebook, Folder, Document, Monitor, Timer, Tickets, Tools, Connection,
-  House, Cpu, Key, UserFilled, Calendar, Operation, DataAnalysis, Suitcase, 
+  House, Cpu, Key, Calendar, Operation, DataAnalysis, Suitcase, 
   List, Files, ChatDotRound, Coordinate, Service } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
 
@@ -42,7 +42,6 @@ export const groups: { title: string; icon: Component; pages: Page[] }[] = [
     { id: 'messages', title: '消息中心', icon: ChatDotRound },
   ] },
   { title: '系统监控', icon: Monitor, pages: [
-    { id: 'session', title: '当前会话', icon: UserFilled },
     { id: 'online', title: '在线用户', icon: Connection },
     { id: 'tasks', title: '定时任务', icon: Timer },
     { id: 'alerts', title: '告警规则', icon: Bell },
@@ -69,7 +68,7 @@ export const groups: { title: string; icon: Component; pages: Page[] }[] = [
   ] },
 ]
 export const pages = [home, ...groups.flatMap(group => group.pages)]
-export const shortcuts = ['users', 'roles', 'menus', 'tenant', 'session', 'api']
+export const shortcuts = ['users', 'roles', 'menus', 'tenant', 'api']
   .map(id => pages.find(page => page.id === id)!)
 
 export const endpoints = [
@@ -96,6 +95,18 @@ export const endpoints = [
   ['PUT', '/api/system/alerts/rules/{id}', '规则资料与版本号', '更新告警规则'],
   ['DELETE', '/api/system/alerts/rules/{id}', '版本号', '删除告警规则及其事件'],
   ['GET', '/api/system/alerts/events/page', 'alerts 菜单查看权限', '告警事件分页，含触发与恢复状态'],
+  ['GET', '/api/system/dict/types', 'dictionary 菜单查看权限', '当前租户数据字典类型列表'],
+  ['POST', '/api/system/dict/types', 'dictionary 菜单维护权限', '新增字典类型'],
+  ['PUT', '/api/system/dict/types/{code}', '字典类型与版本号', '更新字典类型'],
+  ['DELETE', '/api/system/dict/types/{code}', '版本号', '删除字典类型及其字典项'],
+  ['GET', '/api/system/dict/items?typeCode=xxx', 'dictionary 菜单查看权限', '指定字典类型下的字典项列表'],
+  ['POST', '/api/system/dict/items?typeCode=xxx', 'dictionary 菜单维护权限', '新增字典项'],
+  ['PUT', '/api/system/dict/items/{code}?typeCode=xxx', '字典项资料', '更新字典项'],
+  ['DELETE', '/api/system/dict/items/{code}?typeCode=xxx', '字典项编码', '删除字典项'],
+  ['GET', '/api/system/settings', 'settings 菜单查看权限', '当前租户参数配置列表'],
+  ['POST', '/api/system/settings', 'settings 菜单维护权限', '新增参数配置'],
+  ['PUT', '/api/system/settings/{code}', '参数配置与版本号', '更新参数配置'],
+  ['DELETE', '/api/system/settings/{code}', '版本号', '删除参数配置'],
   ['GET', '/api/system/jobs/page', 'tasks 菜单查看权限', '当前租户定时任务分页'],
   ['POST', '/api/system/jobs', 'tasks 菜单维护权限', '新增定时任务'],
   ['PUT', '/api/system/jobs/{id}', '任务资料与版本号', '更新定时任务'],

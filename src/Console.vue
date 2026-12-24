@@ -19,6 +19,8 @@ import ApiDoc from './ApiDoc.vue'
 import Profile from './Profile.vue'
 import OnlineUsers from './OnlineUsers.vue'
 import Jobs from './Jobs.vue'
+import Dictionary from './Dictionary.vue'
+import Settings from './Settings.vue'
 
 const props = defineProps<{
   request: (path: string, payload?: object, download?: boolean, method?: string) => Promise<unknown>
@@ -40,7 +42,7 @@ const inboxType = ref('')
 let pollHandle: number | undefined
 const hash = ref(location.hash)
 const navigation = computed<Page[]>(() => {
-  const items = props.access.menus.filter(menu => menu.menuType !== 'BUTTON').map(menu => {
+  const items = props.access.menus.filter(menu => menu.menuType !== 'BUTTON' && menu.code !== 'session').map(menu => {
     const original = pages.find(p => p.id === menu.code)
     return { ...original, id: menu.code, title: menu.name, icon: original?.icon || User,
       write: menu.write, remark: menu.remark, groupName: menu.groupName }
@@ -61,7 +63,7 @@ const groups = computed(() => {
 })
 const find = (id: string) => navigation.value.find(p => p.id === id)
 const home = computed(() => find('dashboard'))
-const landing = computed(() => home.value || navigation.value.find(p => p.id !== 'session') || find('session')!)
+const landing = computed(() => home.value || navigation.value.find(p => p.id !== 'session') || navigation.value[0])
 const active = computed<Page>(() => find(hash.value.slice(2).split('?')[0]) ?? landing.value)
 const descriptions: Record<string, string> = {
   dashboard: '掌握团队、服务与日常运营的最新状态。',
@@ -83,9 +85,9 @@ const descriptions: Record<string, string> = {
   'support-chat': '接待咨询、恢复会话，及时回应用户。',
   notices: '发布通知与预警，让信息送达合适的成员。',
   messages: '集中查看通知、预警与未读消息。',
-  session: '查看个人信息、修改昵称和密码。',
   online: '查看当前在线的成员会话，必要时可强制下线。',
-  tasks: '配置 Cron 定时任务，启停、立即执行并查看每次执行结果。',
+  dictionary: '管理数据字典类型与字典项，为下拉选项等提供统一数据源。',
+  settings: '维护系统参数配置，包括站点标题、登录策略、上传限制与会话超时等。',
   api: '浏览接口说明与调用要求。'
 }
 const pageDescription = computed(() => descriptions[active.value.id] || '')
@@ -353,7 +355,7 @@ const metrics = computed(() => {
         </section>
         <Users v-else-if="active.id === 'users'" :key="userQuery" :query="userQuery" :can-edit="access.admin" :request="request" @changed="$emit('refresh')" />
         <CurrentTenant v-else-if="active.id === 'tenant'" :key="active.id" :request="request" :username="username" @changed="$emit('refresh')" />
-        <Tenants v-else-if="active.id === 'tenants'" :request="request" @changed="$emit('refresh')" />
+        <Tenants v-else-if="active.id === 'tenants'" :request="request" :can-edit="!!active.write" @changed="$emit('refresh')" />
         <Monitor v-else-if="active.id === 'services' || active.id === 'cache' || active.id === 'server' || active.id === 'pool'" :key="active.id" :kind="active.id" :request="request" />
         <Audit v-else-if="active.id === 'logins' || active.id === 'operations'"
           :key="active.id" :category="active.id" :can-export="!!active.write" :request="request" />
@@ -368,6 +370,8 @@ const metrics = computed(() => {
         <OnlineUsers v-else-if="active.id === 'online'" :key="active.id" :request="request" />
         <Jobs v-else-if="active.id === 'tasks'" :key="active.id" :request="request" :can-edit="!!active.write" />
         <Alerts v-else-if="active.id === 'alerts'" :key="active.id" :request="request" :can-edit="!!active.write" />
+        <Dictionary v-else-if="active.id === 'dictionary'" :key="active.id" :request="request" :can-edit="!!active.write" :tenant="tenant" />
+        <Settings v-else-if="active.id === 'settings'" :key="active.id" :request="request" :can-edit="!!active.write" :tenant="tenant" />
         <ApiDoc v-else-if="active.id === 'api'" />
         <section v-else-if="active.planned" class="panel planned">
           <span class="tile"><component :is="active.icon" /></span>
